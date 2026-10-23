@@ -32,3 +32,6 @@
 /Users/besho/Desktop/ADVANCED-SOFTWARE/Qaryati/obj/Debug/net10.0/Qaryati.pdb
 /Users/besho/Desktop/ADVANCED-SOFTWARE/Qaryati/obj/Debug/net10.0/Qaryati.genruntimeconfig.cache
 /Users/besho/Desktop/ADVANCED-SOFTWARE/Qaryati/obj/Debug/net10.0/ref/Qaryati.dll
+/Users/besho/Desktop/ADVANCED-SOFTWARE/Qaryati/bin/Debug/net10.0/Swashbuckle.AspNetCore.Swagger.dll
+/Users/besho/Desktop/ADVANCED-SOFTWARE/Qaryati/bin/Debug/net10.0/Swashbuckle.AspNetCore.SwaggerGen.dll
+/Users/besho/Desktop/ADVANCED-SOFTWARE/Qaryati/bin/Debug/net10.0/Swashbuckle.AspNetCore.SwaggerUI.dll

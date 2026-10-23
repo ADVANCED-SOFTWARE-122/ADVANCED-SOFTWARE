@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Qaryati")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+8cfdba92c5d4a2c9b27a18a1d995f162bac418f9")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+3716ae7e8933638e743117ecbcc42fcd289b8922")]
 [assembly: System.Reflection.AssemblyProductAttribute("Qaryati")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Qaryati")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
