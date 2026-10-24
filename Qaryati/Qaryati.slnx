@@ -1,0 +1,19 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Qaryati.Application/Qaryati.Application.csproj" />
+    <Project Path="src/Qaryati.Contracts/Qaryati.Contracts.csproj" />
+    <Project Path="src/Qaryati.Domain/Qaryati.Domain.csproj" />
+    <Project Path="src/Qaryati.Infrastructure/Qaryati.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Qaryati.Api/">
+    <Project Path="src/Qaryati.Api/Qaryati.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Qaryati.Api.IntegrationTests/Qaryati.Api.IntegrationTests.csproj" />
+    <Project Path="tests/Qaryati.Application.UnitTests/Qaryati.Application.UnitTests.csproj" />
+    <Project Path="tests/Qaryati.ArchitectureTests/Qaryati.ArchitectureTests.csproj" />
+    <Project Path="tests/Qaryati.Domain.UnitTests/Qaryati.Domain.UnitTests.csproj" />
+    <Project Path="tests/Qaryati.Infrastructure.IntegrationTests/Qaryati.Infrastructure.IntegrationTests.csproj" />
+    <Project Path="tests/Qaryati.TestCommon/Qaryati.TestCommon.csproj" />
+  </Folder>
+</Solution>
