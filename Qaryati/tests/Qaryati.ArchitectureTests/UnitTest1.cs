@@ -1,4 +1,4 @@
-﻿namespace Qaryati.ArchitectureTests;
+namespace Qaryati.ArchitectureTests;
 
 public class UnitTest1
 {

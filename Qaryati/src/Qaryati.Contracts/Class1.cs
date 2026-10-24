@@ -1,4 +1,4 @@
-﻿namespace Qaryati.Contracts;
+namespace Qaryati.Contracts;
 
 public class Class1
 {

@@ -1,4 +1,4 @@
-﻿namespace Qaryati.Application;
+namespace Qaryati.Application;
 
 public class Class1
 {

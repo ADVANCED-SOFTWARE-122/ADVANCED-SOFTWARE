@@ -1,4 +1,4 @@
-﻿namespace Qaryati.Api.IntegrationTests;
+namespace Qaryati.Api.IntegrationTests;
 
 public class UnitTest1
 {

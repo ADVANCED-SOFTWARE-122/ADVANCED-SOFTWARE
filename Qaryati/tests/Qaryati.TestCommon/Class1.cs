@@ -1,4 +1,4 @@
-﻿namespace Qaryati.TestCommon;
+namespace Qaryati.TestCommon;
 
 public class Class1
 {

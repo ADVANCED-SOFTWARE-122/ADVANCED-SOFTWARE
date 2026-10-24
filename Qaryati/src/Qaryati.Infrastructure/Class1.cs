@@ -1,4 +1,4 @@
-﻿namespace Qaryati.Infrastructure;
+namespace Qaryati.Infrastructure;
 
 public class Class1
 {

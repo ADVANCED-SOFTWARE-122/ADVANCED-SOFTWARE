@@ -1,4 +1,4 @@
-﻿namespace Qaryati.Domain;
+namespace Qaryati.Domain;
 
 public class Class1
 {

@@ -1,4 +1,4 @@
-﻿namespace Qaryati.Domain.UnitTests;
+namespace Qaryati.Domain.UnitTests;
 
 public class UnitTest1
 {
