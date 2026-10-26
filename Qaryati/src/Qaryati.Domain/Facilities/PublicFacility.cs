@@ -1,13 +1,16 @@
 
 using System.ComponentModel.DataAnnotations;
 using Qaryati.Domain.Enums;
+using Qaryati.Domain.Villages;
 
 namespace Qaryati.Domain.Facilities;
 
 public class PublicFacility
 {
     public int Id { get; private set; }
-    public int VillageId { get; private set; }
+       public int VillageId { get; private set; }
+
+    public Village Village { get; private set; } = null!;
     [Required]
     [MaxLength(200)]
     public string Name { get; private set; } = string.Empty;
