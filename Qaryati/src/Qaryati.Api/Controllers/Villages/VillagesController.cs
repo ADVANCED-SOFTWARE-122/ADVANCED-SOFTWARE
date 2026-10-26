@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
 using Qaryati.Application.Services.Interfaces;
+using Qaryati.Contracts.DTO.Requests.Villages;
 
 namespace Qaryati.Api.Controllers.Villages;
+
 
 [ApiController]
 [Route("api/[controller]")]
@@ -31,4 +33,12 @@ public class VillagesController : ControllerBase
 
         return Ok(village);
     }
+     
+     [HttpPost]
+public async Task<IActionResult> Create(CreateVillageRequest request)
+{
+    var village = await _villageService.CreateAsync(request);
+
+    return Ok(village);
+}
 }

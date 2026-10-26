@@ -1,47 +1,45 @@
+using Microsoft.EntityFrameworkCore;
 using Qaryati.Domain.Economy;
 using Qaryati.Domain.Facilities;
 using Qaryati.Domain.Geography;
 using Qaryati.Domain.Heritage;
 using Qaryati.Domain.History;
 using Qaryati.Domain.Population;
-using Microsoft.EntityFrameworkCore;
+
 namespace Qaryati.Domain.Villages;
 
 [Index(nameof(Slug), IsUnique = true)]
 public class Village
 {
-    public int Id { get; private set; }
+    public int Id { get; set; }
 
-    public string Name { get; private set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
 
-    public string Slug { get; private set; } = string.Empty;
+    public string Slug { get; set; } = string.Empty;
 
-    public string Governorate { get; private set; } = string.Empty;
+    public string Governorate { get; set; } = string.Empty;
 
-    public string? Description { get; private set; }
+    public string? Description { get; set; }
 
-    public DateTime CreatedAtUtc { get; private set; }
+    public DateTime CreatedAtUtc { get; set; }
 
-    public DateTime UpdatedAtUtc { get; private set; }
+    public DateTime UpdatedAtUtc { get; set; }
 
-    public List<VillageName> AlternativeNames { get; private set; } = [];
-     public List<VillageLocation> Locations { get; private set; } = [];
-     public List<VillageRelationship> Relationships { get; private set; } = [];
+    public List<VillageName> AlternativeNames { get; set; } = [];
 
+    public List<VillageLocation> Locations { get; set; } = [];
 
-public List<PopulationRecord> PopulationRecords { get; private set; } = [];
+    public List<VillageRelationship> Relationships { get; set; } = [];
 
-public List<HistoricalEvent> HistoricalEvents { get; private set; } = [];
+    public List<PopulationRecord> PopulationRecords { get; set; } = [];
 
-public List<HeritageSite> HeritageSites { get; private set; } = [];
+    public List<HistoricalEvent> HistoricalEvents { get; set; } = [];
 
-public List<CulturalCharacteristic> CulturalCharacteristics { get; private set; } = [];
+    public List<HeritageSite> HeritageSites { get; set; } = [];
 
-public List<EconomicActivity> EconomicActivities { get; private set; } = [];
+    public List<CulturalCharacteristic> CulturalCharacteristics { get; set; } = [];
 
-public List<PublicFacility> PublicFacilities { get; private set; } = [];
+    public List<EconomicActivity> EconomicActivities { get; set; } = [];
 
-    private Village()
-    {
-    }
+    public List<PublicFacility> PublicFacilities { get; set; } = [];
 }
