@@ -3,10 +3,11 @@ using Microsoft.EntityFrameworkCore;
 using Qaryati.Domain.Villages;
 
 namespace Qaryati.Infrastructure.Persistence;
+
 public class QaryatiDbContext : DbContext
 {
     public QaryatiDbContext(
-    DbContextOptions<QaryatiDbContext> options): base(options)
+    DbContextOptions<QaryatiDbContext> options) : base(options)
     {
     }
 
