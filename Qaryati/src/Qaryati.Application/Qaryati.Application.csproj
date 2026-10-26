@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Qaryati.Domain\Qaryati.Domain.csproj" />
+    <ProjectReference Include="..\Qaryati.Contracts\Qaryati.Contracts.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
