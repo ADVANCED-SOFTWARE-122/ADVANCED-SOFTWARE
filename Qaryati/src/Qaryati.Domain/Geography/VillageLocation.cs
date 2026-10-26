@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Qaryati.Domain.Villages;
 
 namespace Qaryati.Domain.Geography;
 
@@ -7,6 +8,9 @@ public class VillageLocation
     public int Id { get; private set; }
 
     public int VillageId { get; private set; }
+    
+
+    public Village Village { get; private set; } = null!;
 
     [Range(-90, 90)]
     public double? Latitude { get; private set; }
