@@ -11,6 +11,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddScoped<IVillageService, VillageService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 
 

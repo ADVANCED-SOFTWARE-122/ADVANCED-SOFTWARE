@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddDbContext<QaryatiDbContext>(options => options.UseNpgsql(connectionString));
         services.AddIdentityServices();
         services.AddScoped<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<IIdentityService, IdentityService>();
         return services;
     }
 }
