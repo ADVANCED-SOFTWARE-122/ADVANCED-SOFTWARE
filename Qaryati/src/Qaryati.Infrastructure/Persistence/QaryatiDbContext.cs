@@ -1,4 +1,5 @@
-
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Qaryati.Domain.Auditing;
 using Qaryati.Domain.Economy;
@@ -9,15 +10,18 @@ using Qaryati.Domain.History;
 using Qaryati.Domain.Population;
 using Qaryati.Domain.Sources;
 using Qaryati.Domain.Villages;
+using Qaryati.Infrastructure.Identity;
 
 namespace Qaryati.Infrastructure.Persistence;
 
-public class QaryatiDbContext : DbContext
+public class QaryatiDbContext
+    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>
 {
     public QaryatiDbContext(
         DbContextOptions<QaryatiDbContext> options) : base(options)
     {
     }
+
     public DbSet<Village> Villages => Set<Village>();
     public DbSet<VillageName> VillageNames => Set<VillageName>();
     public DbSet<VillageRelationship> VillageRelationships => Set<VillageRelationship>();
@@ -30,8 +34,9 @@ public class QaryatiDbContext : DbContext
     public DbSet<PublicFacility> PublicFacilities => Set<PublicFacility>();
     public DbSet<InformationSource> InformationSources => Set<InformationSource>();
     public DbSet<AuditRecord> AuditRecords => Set<AuditRecord>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
-{
-    base.OnModelCreating(modelBuilder);
-}
+    {
+        base.OnModelCreating(modelBuilder);
+    }
 }
