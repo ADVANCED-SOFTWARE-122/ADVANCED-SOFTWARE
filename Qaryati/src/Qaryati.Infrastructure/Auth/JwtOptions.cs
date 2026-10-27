@@ -1,4 +1,4 @@
-namespace Qaryati.Auth;
+namespace Qaryati.Infrastructure.Auth;
 
 public class JwtOptions
 {
