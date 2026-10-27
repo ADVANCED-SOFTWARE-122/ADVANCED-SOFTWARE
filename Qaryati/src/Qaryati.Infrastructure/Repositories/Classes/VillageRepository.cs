@@ -62,4 +62,8 @@ public class VillageRepository : IVillageRepository
     {
         await _context.SaveChangesAsync();
     }
+    public async Task<Village?> GetByIdForUpdateAsync(int id)
+{
+    return await _context.Villages.FirstOrDefaultAsync(v => v.Id == id);
+}
 }

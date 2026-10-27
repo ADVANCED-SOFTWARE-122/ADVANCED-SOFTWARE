@@ -11,4 +11,5 @@ public interface IVillageRepository
     Task<bool> SlugExistsAsync(string slug);
     Task AddAsync(Village village);
     Task SaveChangesAsync();
+    Task<Village?> GetByIdForUpdateAsync(int id);
 }

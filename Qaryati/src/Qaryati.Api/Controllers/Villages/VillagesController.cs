@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Qaryati.Application.Services.Interfaces;
 using Qaryati.Contracts.DTO.Requests.Villages;
-
 namespace Qaryati.Api.Controllers.Villages;
 
 [ApiController]
