@@ -38,4 +38,13 @@ public class VillagesController : ControllerBase
         var village = await _villageService.CreateAsync(request);
             return CreatedAtAction(nameof(GetById),new{id = village.Id },village);
     }
+
+
+    [HttpDelete("{id:int}")]
+public async Task<IActionResult> Delete(int id)
+{
+    var deleted = await _villageService.DeleteAsync(id);
+    if (!deleted)return NotFound();
+    return NoContent();
+}
 }

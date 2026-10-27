@@ -12,4 +12,5 @@ public interface IVillageRepository
     Task AddAsync(Village village);
     Task SaveChangesAsync();
     Task<Village?> GetByIdForUpdateAsync(int id);
+    Task<bool> DeleteAsync(int id);
 }

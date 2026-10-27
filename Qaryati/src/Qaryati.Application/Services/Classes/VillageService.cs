@@ -70,5 +70,12 @@ public class VillageService : IVillageService
         return VillageMapper.ToResponse(village);
     }
 
+public async Task<bool> DeleteAsync(int id)
+{
+    var deleted = await _villageRepository.DeleteAsync(id);
+    if (!deleted)return false;
+    await _villageRepository.SaveChangesAsync();
+    return true;
+}
   
 }

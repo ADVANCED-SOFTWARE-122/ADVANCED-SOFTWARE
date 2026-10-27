@@ -66,4 +66,14 @@ public class VillageRepository : IVillageRepository
 {
     return await _context.Villages.FirstOrDefaultAsync(v => v.Id == id);
 }
+   
+   public async Task<bool> DeleteAsync(int id)
+{
+    var village = await _context.Villages.FirstOrDefaultAsync(v => v.Id == id);
+    if (village is null)return false;
+    _context.Villages.Remove(village);
+    return true;
+}
+
+
 }

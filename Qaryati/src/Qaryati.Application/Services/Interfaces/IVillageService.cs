@@ -11,4 +11,5 @@ public interface IVillageService
     Task<VillageResponse?> GetByIdAsync(int id);
     Task<VillageResponse> CreateAsync(CreateVillageRequest request);
     Task<VillageResponse?> UpdateAsync(int id,UpdateVillageRequest request);
+    Task<bool> DeleteAsync(int id);
 }
