@@ -14,17 +14,23 @@ public static class DependencyInjection
         IConfiguration configuration)
     {
         var connectionString =
-        configuration.GetConnectionString("QaryatiDatabase");
+            configuration.GetConnectionString("QaryatiDatabase");
+
         if (string.IsNullOrWhiteSpace(connectionString))
         {
             throw new InvalidOperationException(
                 "Connection string 'QaryatiDatabase' is not configured.");
         }
-        services.AddDbContext<QaryatiDbContext>(options =>
-        options.UseNpgsql(connectionString));
+
         services.AddScoped<IVillageRepository, VillageRepository>();
-        options.UseNpgsql(connectionString));
+        services.AddDbContext<QaryatiDbContext>(options =>options.UseNpgsql(connectionString));
         services.AddIdentityServices();
+
         return services;
     }
 }
+
+
+ 
+        
+       
