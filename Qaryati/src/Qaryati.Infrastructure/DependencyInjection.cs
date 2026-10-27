@@ -1,7 +1,7 @@
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Qaryati.Infrastructure.Identity;
 using Qaryati.Infrastructure.Persistence;
 using Qaryati.Application.Repositories.Interfaces;
 using Qaryati.Infrastructure.Repositories.Classes;
@@ -23,7 +23,8 @@ public static class DependencyInjection
         services.AddDbContext<QaryatiDbContext>(options =>
         options.UseNpgsql(connectionString));
         services.AddScoped<IVillageRepository, VillageRepository>();
+        options.UseNpgsql(connectionString));
+        services.AddIdentityServices();
         return services;
     }
 }
-
