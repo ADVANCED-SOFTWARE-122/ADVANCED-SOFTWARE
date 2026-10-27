@@ -2,6 +2,7 @@
 using Qaryati.Application.Repositories.Interfaces;
 using Qaryati.Application.Services.Interfaces;
 using Qaryati.Contracts.DTO.Requests.Villages;
+using Qaryati.Contracts.DTO.Responses.Common;
 using Qaryati.Contracts.DTO.Responses.Villages;
 using Qaryati.Domain.Villages;
 
@@ -16,11 +17,18 @@ public class VillageService : IVillageService
         _villageRepository = villageRepository;
     }
 
-    public async Task<List<VillageResponse>> GetAllAsync()
+    public async Task<PagedResponse<VillageResponse>> GetAllAsync(VillageQueryRequest request)
     {
-        var villages = await _villageRepository.GetAllAsync();
-
-        return villages.Select(MapToResponse).ToList();
+        var villages = await _villageRepository.GetAllAsync(request.Search,request.Governorate,request.Page,request.PageSize);
+        var totalCount = await _villageRepository.CountAsync(request.Search,request.Governorate);
+        return new PagedResponse<VillageResponse>
+        {
+            Items = villages.Select(MapToResponse).ToList(),
+            Page = request.Page,
+            PageSize = request.PageSize,
+            TotalCount = totalCount,
+            TotalPages = (int)Math.Ceiling((double)totalCount / request.PageSize)
+        };
     }
 
     public async Task<VillageResponse?> GetByIdAsync(int id)
@@ -34,8 +42,7 @@ public class VillageService : IVillageService
     {
         if (await _villageRepository.SlugExistsAsync(request.Slug))
         {
-            throw new InvalidOperationException(
-                $"A village with slug '{request.Slug}' already exists.");
+            throw new InvalidOperationException($"A village with slug '{request.Slug}' already exists.");
         }
 
         var village = new Village
