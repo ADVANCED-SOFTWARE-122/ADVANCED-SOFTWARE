@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Qaryati.Domain.Enums;
+using Qaryati.Domain.Sources;
 
 namespace Qaryati.Domain.Villages;
 
@@ -16,17 +17,9 @@ public class VillageName
     public string Language { get; private set; } = string.Empty;
     public VillageNameType Type { get; private set; }
 
+    public int? SourceId { get; private set; }
+    public InformationSource? Source { get; private set; }
 
 
-    private VillageName()
-    {
-    }
-    public VillageName(int villageId, string name, string language, VillageNameType type)
-    {
-        VillageId = villageId;
-        Name = name;
-        Language = language;
-        Type = type;
-    }
 
 }

@@ -10,6 +10,8 @@ using Qaryati.Infrastructure.Repositories;
 using Qaryati.Application.Population.Interfaces;
 using Qaryati.Application.Population.Classes;
 using Qaryati.Application.Population.Mappers;
+using Qaryati.Application.Sources.Interfaces;
+
 
 namespace Qaryati.Infrastructure;
 
@@ -39,7 +41,7 @@ public static class DependencyInjection
         services.AddScoped<IPopulationRecordRepository,PopulationRecordRepository>();
         services.AddScoped<PopulationRecordMapper>();
         services.AddScoped<IPopulationRecordService,PopulationRecordService>();
- 
+        services.AddScoped<IInformationSourceRepository, InformationSourceRepository>();
 
         return services;
     }
