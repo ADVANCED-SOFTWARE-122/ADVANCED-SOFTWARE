@@ -23,19 +23,26 @@ public class VillageImagesController(IVillageImageService service) : ControllerB
 
     [HttpPost]
     [Consumes("multipart/form-data")]
-    public async Task<ActionResult<VillageImageResponse>> Upload(int villageId,[FromForm] IFormFile file,[FromForm] string title,[FromForm] string? description)
+public async Task<ActionResult<VillageImageResponse>> Upload(int villageId, IFormFile file,[FromForm] string title,[FromForm] string? description)
+{
+    try
     {
-        try
-        {
-            var image = await service.UploadAsync(villageId, file, title, description);
-            if (image is null)return NotFound(new { message = "Village not found." });
-            return CreatedAtAction(nameof(GetById),new { villageId, id = image.Id },image);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { message = ex.Message });
-        }
+        var image = await service.UploadAsync(
+            villageId, file, title, description);
+
+        if (image is null)
+            return NotFound(new { message = "Village not found." });
+
+        return CreatedAtAction(
+            nameof(GetById),
+            new { villageId, id = image.Id },
+            image);
     }
+    catch (ArgumentException ex)
+    {
+        return BadRequest(new { message = ex.Message });
+    }
+}
 
     [HttpGet("{id:int}/file")]
     public async Task<IActionResult> GetFile(
