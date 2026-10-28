@@ -19,3 +19,4 @@ secrets.json
 # Test output
 TestResults/
 coverage/
+.DS_Store
