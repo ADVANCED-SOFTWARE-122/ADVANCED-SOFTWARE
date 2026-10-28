@@ -15,7 +15,6 @@ using Qaryati.Application.Services.Interfaces;
 using Qaryati.Application.Services.Classes;
 using Qaryati.Application.Sources.Mappers;
 
-
 namespace Qaryati.Infrastructure;
 
 public static class DependencyInjection
@@ -47,8 +46,10 @@ public static class DependencyInjection
         services.AddScoped<IInformationSourceRepository, InformationSourceRepository>();
         services.AddScoped<IInformationSourceService, InformationSourceService>();
         services.AddScoped<InformationSourceMapper>();
-        
-
+        services.AddScoped<IVillageNameRepository, VillageNameRepository>();
+        services.AddScoped<IVillageNameService, VillageNameService>();
+        services.AddScoped<IVillageService, VillageService>();
+    
         return services;
     }
 }
