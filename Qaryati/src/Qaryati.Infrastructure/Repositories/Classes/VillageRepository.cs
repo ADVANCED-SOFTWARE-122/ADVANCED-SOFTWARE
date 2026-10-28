@@ -1,34 +1,40 @@
 
 using Microsoft.EntityFrameworkCore;
-using Qaryati.Application.Repositories.Interfaces;
+using Qaryati.Application.Villages.Interfaces;
+using Qaryati.Contracts.Enums.Villages;
 using Qaryati.Domain.Villages;
 using Qaryati.Infrastructure.Persistence;
+using Qaryati.Infrastructure.Sorting.Village.Classes;
 
-namespace Qaryati.Infrastructure.Repositories.Classes;
+namespace Qaryati.Infrastructure.Repositories;
 
 public class VillageRepository : IVillageRepository
 {
     private readonly QaryatiDbContext _context;
+    private readonly VillageSortStrategyResolver _sortResolver;
 
-    public VillageRepository(QaryatiDbContext context)
+    public VillageRepository(QaryatiDbContext context,VillageSortStrategyResolver sortResolver)
     {
         _context = context;
+        _sortResolver = sortResolver;
     }
 
-    public async Task<List<Village>> GetAllAsync(string? search,string? governorate,int page,int pageSize)
+    public async Task<List<Village>> GetAllAsync(string? search,string? governorate,int page,int pageSize,VillageSortBy sortBy,SortDirection sortDirection)
     {
-        var query = _context.Villages.AsNoTracking().AsQueryable();
+        IQueryable<Village> query = _context.Villages;
         if (!string.IsNullOrWhiteSpace(search))
         {
             query = query.Where(v => v.Name.Contains(search));
         }
+
         if (!string.IsNullOrWhiteSpace(governorate))
         {
             query = query.Where(v => v.Governorate == governorate);
         }
-        return await query.OrderBy(v => v.Name).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+        var strategy = _sortResolver.Resolve(sortBy);
+        query = strategy.Apply(query, sortDirection);
+        return await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
     }
-
     public async Task<int> CountAsync(string? search,string? governorate)
     {
         var query = _context.Villages.AsNoTracking().AsQueryable();
@@ -74,6 +80,4 @@ public class VillageRepository : IVillageRepository
     _context.Villages.Remove(village);
     return true;
 }
-
-
 }
