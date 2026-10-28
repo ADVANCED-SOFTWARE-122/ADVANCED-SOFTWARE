@@ -7,6 +7,10 @@ using Qaryati.Infrastructure.Sorting.Village.Interfaces;
 using Qaryati.Infrastructure.Sorting.Village.Classes;
 using Qaryati.Application.Villages.Interfaces;
 using Qaryati.Infrastructure.Repositories;
+using Qaryati.Application.Population.Interfaces;
+using Qaryati.Application.Population.Classes;
+using Qaryati.Application.Population.Mappers;
+
 namespace Qaryati.Infrastructure;
 
 public static class DependencyInjection
@@ -28,10 +32,14 @@ public static class DependencyInjection
         services.AddDbContext<QaryatiDbContext>(options =>options.UseNpgsql(connectionString));
         services.AddIdentityServices();
         services.AddScoped<IVillageSortStrategy, VillageNameSortStrategy>();
-services.AddScoped<IVillageSortStrategy, VillageGovernorateSortStrategy>();
-services.AddScoped<IVillageSortStrategy, VillageCreatedAtSortStrategy>();
-services.AddScoped<IVillageSortStrategy, VillageUpdatedAtSortStrategy>();
-services.AddScoped<VillageSortStrategyResolver>();
+        services.AddScoped<IVillageSortStrategy, VillageGovernorateSortStrategy>();
+        services.AddScoped<IVillageSortStrategy, VillageCreatedAtSortStrategy>();
+        services.AddScoped<IVillageSortStrategy, VillageUpdatedAtSortStrategy>();
+        services.AddScoped<VillageSortStrategyResolver>();
+        services.AddScoped<IPopulationRecordRepository,PopulationRecordRepository>();
+        services.AddScoped<PopulationRecordMapper>();
+        services.AddScoped<IPopulationRecordService,PopulationRecordService>();
+ 
 
         return services;
     }
