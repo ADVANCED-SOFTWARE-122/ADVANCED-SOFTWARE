@@ -1,11 +1,11 @@
 
-using Qaryati.Application.Repositories.Interfaces;
 using Qaryati.Application.Services.Interfaces;
 using Qaryati.Contracts.DTO.Requests.Villages;
 using Qaryati.Contracts.DTO.Responses.Common;
 using Qaryati.Contracts.DTO.Responses.Villages;
 using Qaryati.Domain.Villages;
 using Qaryati.Application.Mappers;
+using Qaryati.Application.Villages.Interfaces;
 namespace Qaryati.Application.Services.Classes;
 
 public class VillageService : IVillageService
@@ -19,7 +19,7 @@ public class VillageService : IVillageService
 
     public async Task<PagedResponse<VillageResponse>> GetAllAsync(VillageQueryRequest request)
     {
-        var villages = await _villageRepository.GetAllAsync(request.Search,request.Governorate,request.Page,request.PageSize);
+        var villages = await _villageRepository.GetAllAsync(request.Search,request.Governorate,request.Page,request.PageSize,request.SortBy,request.SortDirection);
         var totalCount = await _villageRepository.CountAsync(request.Search,request.Governorate);
         return new PagedResponse<VillageResponse>
         {

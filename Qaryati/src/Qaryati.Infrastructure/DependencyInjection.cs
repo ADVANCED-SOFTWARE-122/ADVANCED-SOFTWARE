@@ -3,8 +3,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Qaryati.Infrastructure.Identity;
 using Qaryati.Infrastructure.Persistence;
-using Qaryati.Application.Repositories.Interfaces;
-using Qaryati.Infrastructure.Repositories.Classes;
+using Qaryati.Infrastructure.Sorting.Village.Interfaces;
+using Qaryati.Infrastructure.Sorting.Village.Classes;
+using Qaryati.Application.Villages.Interfaces;
+using Qaryati.Infrastructure.Repositories;
 namespace Qaryati.Infrastructure;
 
 public static class DependencyInjection
@@ -25,6 +27,11 @@ public static class DependencyInjection
         services.AddScoped<IVillageRepository, VillageRepository>();
         services.AddDbContext<QaryatiDbContext>(options =>options.UseNpgsql(connectionString));
         services.AddIdentityServices();
+        services.AddScoped<IVillageSortStrategy, VillageNameSortStrategy>();
+services.AddScoped<IVillageSortStrategy, VillageGovernorateSortStrategy>();
+services.AddScoped<IVillageSortStrategy, VillageCreatedAtSortStrategy>();
+services.AddScoped<IVillageSortStrategy, VillageUpdatedAtSortStrategy>();
+services.AddScoped<VillageSortStrategyResolver>();
 
         return services;
     }
