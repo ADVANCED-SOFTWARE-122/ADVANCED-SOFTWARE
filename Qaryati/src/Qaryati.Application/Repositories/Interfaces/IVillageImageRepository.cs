@@ -9,4 +9,5 @@ public interface IVillageImageRepository
     Task AddAsync(VillageImage image);
     Task<bool> DeleteAsync(int id);
     Task SaveChangesAsync();
+    Task<bool> VillageExistsAsync(int villageId);
 }

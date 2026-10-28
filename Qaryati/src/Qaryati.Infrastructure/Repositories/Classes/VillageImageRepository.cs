@@ -34,4 +34,8 @@ public class VillageImageRepository(QaryatiDbContext context): IVillageImageRepo
     {
         await context.SaveChangesAsync();
     }
+    public async Task<bool> VillageExistsAsync(int villageId)
+{
+    return await context.Villages.AnyAsync(x => x.Id == villageId);
+}
 }
