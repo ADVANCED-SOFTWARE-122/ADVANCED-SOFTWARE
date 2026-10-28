@@ -49,7 +49,7 @@ public static class DependencyInjection
         services.AddScoped<IVillageNameRepository, VillageNameRepository>();
         services.AddScoped<IVillageNameService, VillageNameService>();
         services.AddScoped<IVillageService, VillageService>();
-    
+        services.AddScoped<IVillageImageRepository, VillageImageRepository>();
         return services;
     }
 }

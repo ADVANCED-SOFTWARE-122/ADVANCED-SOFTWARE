@@ -488,6 +488,49 @@ namespace Qaryati.Infrastructure.Persistence.Migrations
                     b.ToTable("Villages");
                 });
 
+            modelBuilder.Entity("Qaryati.Domain.Villages.VillageImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<long>("FileSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("VillageId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VillageId");
+
+                    b.ToTable("VillageImages");
+                });
+
             modelBuilder.Entity("Qaryati.Domain.Villages.VillageName", b =>
                 {
                     b.Property<int>("Id")
@@ -747,6 +790,17 @@ namespace Qaryati.Infrastructure.Persistence.Migrations
                     b.Navigation("Village");
                 });
 
+            modelBuilder.Entity("Qaryati.Domain.Villages.VillageImage", b =>
+                {
+                    b.HasOne("Qaryati.Domain.Villages.Village", "Village")
+                        .WithMany("Images")
+                        .HasForeignKey("VillageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Village");
+                });
+
             modelBuilder.Entity("Qaryati.Domain.Villages.VillageName", b =>
                 {
                     b.HasOne("Qaryati.Domain.Sources.InformationSource", "Source")
@@ -801,6 +855,8 @@ namespace Qaryati.Infrastructure.Persistence.Migrations
                     b.Navigation("HeritageSites");
 
                     b.Navigation("HistoricalEvents");
+
+                    b.Navigation("Images");
 
                     b.Navigation("Locations");
 
