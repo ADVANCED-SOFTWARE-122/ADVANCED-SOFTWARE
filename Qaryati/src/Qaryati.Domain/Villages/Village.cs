@@ -42,4 +42,6 @@ public class Village
     public List<EconomicActivity> EconomicActivities { get; set; } = [];
 
     public List<PublicFacility> PublicFacilities { get; set; } = [];
+
+    public List<VillageImage> Images { get; set; } = [];
 }

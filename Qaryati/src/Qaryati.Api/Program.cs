@@ -2,6 +2,11 @@ using Qaryati.Application.Services.Classes;
 using Qaryati.Application.Services.Interfaces;
 using Qaryati.Auth;
 using Qaryati.Infrastructure;
+using Qaryati.Application.Services.Classes;
+using Qaryati.Application.Services.Interfaces;
+using Qaryati.Infrastructure.Sorting.Village.Classes;
+using Qaryati.Application.Population.Interfaces;
+using Qaryati.Application.Population.Classes;
 using Qaryati.Infrastructure.Identity;
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +17,10 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddScoped<IVillageService, VillageService>();
+builder.Services.AddScoped<IVillageNameService, VillageNameService>();
+builder.Services.AddScoped<VillageSortStrategyResolver, VillageSortStrategyResolver>();
+builder.Services.AddScoped<IPopulationRecordService, PopulationRecordService>();
+builder.Services.AddScoped<IInformationSourceService, InformationSourceService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 

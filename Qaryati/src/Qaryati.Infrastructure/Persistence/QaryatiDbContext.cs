@@ -34,6 +34,7 @@ public class QaryatiDbContext
     public DbSet<PublicFacility> PublicFacilities => Set<PublicFacility>();
     public DbSet<InformationSource> InformationSources => Set<InformationSource>();
     public DbSet<AuditRecord> AuditRecords => Set<AuditRecord>();
+    public DbSet<VillageImage> VillageImages => Set<VillageImage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
