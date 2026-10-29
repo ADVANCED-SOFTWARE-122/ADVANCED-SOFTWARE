@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Qaryati.Application.Services.Interfaces;
 using Qaryati.Contracts.DTO.Requests.Auth;
@@ -28,5 +29,13 @@ public class AuthController : ControllerBase
         var response = await _authService.LoginAsync(request);
         if (response is null) return Unauthorized();
         return Ok(response);
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPost("users/{userId:guid}/roles")]
+    public async Task<IActionResult> AssignRole(Guid userId, AssignRoleRequest request)
+    {
+        await _authService.AssignRoleAsync(userId, request.Role);
+        return NoContent();
     }
 }
