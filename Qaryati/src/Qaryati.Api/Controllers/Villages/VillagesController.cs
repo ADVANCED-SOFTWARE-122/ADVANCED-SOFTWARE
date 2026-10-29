@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Qaryati.Application.Services.Interfaces;
 using Qaryati.Contracts.DTO.Requests.Villages;
+using Microsoft.AspNetCore.Authorization;
 namespace Qaryati.Api.Controllers.Villages;
 
 [ApiController]
@@ -32,6 +33,7 @@ public class VillagesController : ControllerBase
         return Ok(village);
     }
 
+    [Authorize(Roles = "Admin,Editor")]
     [HttpPost]
     public async Task<IActionResult> Create(CreateVillageRequest request)
     {
@@ -39,7 +41,7 @@ public class VillagesController : ControllerBase
             return CreatedAtAction(nameof(GetById),new{id = village.Id },village);
     }
 
-
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id:int}")]
 public async Task<IActionResult> Delete(int id)
 {

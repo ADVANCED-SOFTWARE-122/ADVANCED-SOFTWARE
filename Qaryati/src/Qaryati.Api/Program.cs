@@ -2,8 +2,6 @@ using Qaryati.Application.Services.Classes;
 using Qaryati.Application.Services.Interfaces;
 using Qaryati.Auth;
 using Qaryati.Infrastructure;
-using Qaryati.Application.Services.Classes;
-using Qaryati.Application.Services.Interfaces;
 using Qaryati.Infrastructure.Sorting.Village.Classes;
 using Qaryati.Application.Population.Interfaces;
 using Qaryati.Application.Population.Classes;

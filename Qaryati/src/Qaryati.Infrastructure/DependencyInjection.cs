@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Qaryati.Application.Auth;
-using Qaryati.Application.Repositories.Interfaces;
 using Qaryati.Infrastructure.Auth;
 using Qaryati.Infrastructure.Identity;
 using Qaryati.Infrastructure.Persistence;
@@ -18,8 +17,6 @@ using Qaryati.Application.Services.Interfaces;
 using Qaryati.Application.Services.Classes;
 using Qaryati.Application.Sources.Mappers;
 using Qaryati.Infrastructure.Storage;
-using Qaryati.Application.Repositories.Interfaces;
-using Qaryati.Infrastructure.Repositories.Classes;
 namespace Qaryati.Infrastructure;
 
 public static class DependencyInjection
@@ -54,7 +51,6 @@ public static class DependencyInjection
         services.AddScoped<IVillageNameRepository, VillageNameRepository>();
         services.AddScoped<IVillageNameService, VillageNameService>();
         services.AddScoped<IVillageService, VillageService>();
-        services.AddScoped<IVillageImageRepository, VillageImageRepository>();
         services.AddScoped<IVillageImageRepository, VillageImageRepository>();
         services.AddScoped<IVillageImageStorage, VillageImageStorage>();
         services.AddScoped<IVillageImageService, VillageImageService>();
