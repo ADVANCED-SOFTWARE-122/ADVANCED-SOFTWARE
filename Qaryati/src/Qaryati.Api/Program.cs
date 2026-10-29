@@ -1,7 +1,8 @@
-using Qaryati.Auth;
-using Qaryati.Infrastructure;
 using Qaryati.Application.Services.Classes;
 using Qaryati.Application.Services.Interfaces;
+using Qaryati.Auth;
+using Qaryati.Infrastructure;
+using Qaryati.Infrastructure.Identity;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
@@ -16,6 +17,7 @@ builder.Services.AddJwtAuthentication(builder.Configuration);
 
 
 var app = builder.Build();
+await IdentitySeeder.SeedAsync(app.Services);
 
 if (app.Environment.IsDevelopment())
 {
