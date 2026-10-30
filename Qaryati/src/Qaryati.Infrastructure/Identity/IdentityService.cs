@@ -95,4 +95,21 @@ public class IdentityService : IIdentityService
 
         return (true, Array.Empty<string>());
     }
+
+    public async Task<(bool Succeeded, IEnumerable<string> Errors)> RemoveRoleAsync(Guid userId, string role)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return (false, new[] { "User not found." });
+        }
+
+        if (!await _userManager.IsInRoleAsync(user, role))
+        {
+            return (true, Array.Empty<string>());
+        }
+
+        var result = await _userManager.RemoveFromRoleAsync(user, role);
+        return (result.Succeeded, result.Errors.Select(e => e.Description));
+    }
 }

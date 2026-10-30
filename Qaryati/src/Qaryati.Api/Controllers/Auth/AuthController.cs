@@ -63,4 +63,12 @@ public class AuthController : ControllerBase
         await _authService.SetRolesAsync(userId, request.Roles);
         return NoContent();
     }
+
+    [Authorize(Roles = "Admin")]
+    [HttpDelete("users/{userId:guid}/roles/{role}")]
+    public async Task<IActionResult> RemoveRole(Guid userId, string role)
+    {
+        await _authService.RemoveRoleAsync(userId, role);
+        return NoContent();
+    }
 }
