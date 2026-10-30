@@ -1,15 +1,20 @@
+using FluentValidation;
 using Microsoft.OpenApi;
 using Qaryati.Application.Population.Classes;
 using Qaryati.Application.Population.Interfaces;
 using Qaryati.Application.Services.Classes;
 using Qaryati.Application.Services.Interfaces;
+using Qaryati.Application.Validation;
 using Qaryati.Auth;
+using Qaryati.Exceptions;
 using Qaryati.Infrastructure;
 using Qaryati.Infrastructure.Identity;
 using Qaryati.Infrastructure.Sorting.Village.Classes;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -29,7 +34,7 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 builder.Services.AddInfrastructure(builder.Configuration);
-
+builder.Services.AddValidatorsFromAssemblyContaining<CalculateVillageRouteValidator>();
 builder.Services.AddScoped<IVillageService, VillageService>();
 builder.Services.AddScoped<IVillageNameService, VillageNameService>();
 builder.Services.AddScoped<VillageSortStrategyResolver, VillageSortStrategyResolver>();
@@ -37,20 +42,16 @@ builder.Services.AddScoped<IPopulationRecordService, PopulationRecordService>();
 builder.Services.AddScoped<IInformationSourceService, InformationSourceService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
-
-
 var app = builder.Build();
+app.UseExceptionHandler();
 await IdentitySeeder.SeedAsync(app.Services);
-
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
-
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-
 app.Run();
