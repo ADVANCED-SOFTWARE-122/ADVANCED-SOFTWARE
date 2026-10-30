@@ -1,16 +1,33 @@
-using Qaryati.Auth;
-using Qaryati.Infrastructure;
+using Microsoft.OpenApi;
+using Qaryati.Application.Population.Classes;
+using Qaryati.Application.Population.Interfaces;
 using Qaryati.Application.Services.Classes;
 using Qaryati.Application.Services.Interfaces;
+using Qaryati.Auth;
+using Qaryati.Infrastructure;
+using Qaryati.Infrastructure.Identity;
 using Qaryati.Infrastructure.Sorting.Village.Classes;
-using Qaryati.Application.Population.Interfaces;
-using Qaryati.Application.Population.Classes;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Paste the JWT token only (without the word Bearer)."
+    });
 
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+    });
+});
 builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddScoped<IVillageService, VillageService>();
@@ -18,10 +35,12 @@ builder.Services.AddScoped<IVillageNameService, VillageNameService>();
 builder.Services.AddScoped<VillageSortStrategyResolver, VillageSortStrategyResolver>();
 builder.Services.AddScoped<IPopulationRecordService, PopulationRecordService>();
 builder.Services.AddScoped<IInformationSourceService, InformationSourceService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 
 
 var app = builder.Build();
+await IdentitySeeder.SeedAsync(app.Services);
 
 if (app.Environment.IsDevelopment())
 {

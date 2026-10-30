@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Qaryati.Application.Auth;
+using Qaryati.Infrastructure.Auth;
 using Qaryati.Infrastructure.Identity;
 using Qaryati.Infrastructure.Persistence;
 using Qaryati.Infrastructure.Sorting.Village.Interfaces;
@@ -36,16 +38,16 @@ public static class DependencyInjection
         }
 
         services.AddScoped<IVillageRepository, VillageRepository>();
-        services.AddDbContext<QaryatiDbContext>(options =>options.UseNpgsql(connectionString));
+        services.AddDbContext<QaryatiDbContext>(options => options.UseNpgsql(connectionString));
         services.AddIdentityServices();
         services.AddScoped<IVillageSortStrategy, VillageNameSortStrategy>();
         services.AddScoped<IVillageSortStrategy, VillageGovernorateSortStrategy>();
         services.AddScoped<IVillageSortStrategy, VillageCreatedAtSortStrategy>();
         services.AddScoped<IVillageSortStrategy, VillageUpdatedAtSortStrategy>();
         services.AddScoped<VillageSortStrategyResolver>();
-        services.AddScoped<IPopulationRecordRepository,PopulationRecordRepository>();
+        services.AddScoped<IPopulationRecordRepository, PopulationRecordRepository>();
         services.AddScoped<PopulationRecordMapper>();
-        services.AddScoped<IPopulationRecordService,PopulationRecordService>();
+        services.AddScoped<IPopulationRecordService, PopulationRecordService>();
         services.AddScoped<IInformationSourceRepository, InformationSourceRepository>();
         services.AddScoped<IInformationSourceService, InformationSourceService>();
         services.AddScoped<InformationSourceMapper>();
@@ -53,16 +55,12 @@ public static class DependencyInjection
         services.AddScoped<IVillageNameService, VillageNameService>();
         services.AddScoped<IVillageService, VillageService>();
         services.AddScoped<IVillageImageRepository, VillageImageRepository>();
-        services.AddScoped<IVillageImageRepository, VillageImageRepository>();
         services.AddScoped<IVillageImageStorage, VillageImageStorage>();
         services.AddScoped<IVillageImageService, VillageImageService>();
         services.AddScoped<IVillageLocationRepository, VillageLocationRepository>();
         services.AddScoped<IVillageLocationService, VillageLocationService>();
+        services.AddScoped<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<IIdentityService, IdentityService>();
         return services;
     }
 }
-
-
- 
-        
-       
