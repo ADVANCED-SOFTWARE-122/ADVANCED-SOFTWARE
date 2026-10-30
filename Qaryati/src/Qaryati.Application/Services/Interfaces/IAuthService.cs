@@ -11,4 +11,5 @@ public interface IAuthService
     Task<IReadOnlyList<string>> GetRolesAsync(Guid userId);
     Task<bool> HasRoleAsync(Guid userId, string role);
     Task SetRolesAsync(Guid userId, IEnumerable<string> roles);
+    Task RemoveRoleAsync(Guid userId, string role);
 }

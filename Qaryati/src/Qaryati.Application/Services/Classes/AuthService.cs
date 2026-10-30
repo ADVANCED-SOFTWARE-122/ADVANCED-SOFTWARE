@@ -94,4 +94,19 @@ public class AuthService : IAuthService
             throw new InvalidOperationException(string.Join(" ", errors));
         }
     }
+
+    public async Task RemoveRoleAsync(Guid userId, string role)
+    {
+        if (!Enum.TryParse<Role>(role, ignoreCase: true, out var parsed))
+        {
+            throw new ArgumentException($"Invalid role '{role}'.");
+        }
+
+        var (succeeded, errors) = await _identityService.RemoveRoleAsync(userId, parsed.ToString());
+
+        if (!succeeded)
+        {
+            throw new InvalidOperationException(string.Join(" ", errors));
+        }
+    }
 }
