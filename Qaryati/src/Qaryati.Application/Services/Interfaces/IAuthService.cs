@@ -8,4 +8,7 @@ public interface IAuthService
     Task RegisterAsync(RegisterRequest request);
     Task<AuthResponse?> LoginAsync(LoginRequest request);
     Task AssignRoleAsync(Guid userId, string role);
+    Task<IReadOnlyList<string>> GetRolesAsync(Guid userId);
+    Task<bool> HasRoleAsync(Guid userId, string role);
+    Task SetRolesAsync(Guid userId, IEnumerable<string> roles);
 }

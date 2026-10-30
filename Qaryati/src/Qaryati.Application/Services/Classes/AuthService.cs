@@ -50,4 +50,48 @@ public class AuthService : IAuthService
             throw new InvalidOperationException(string.Join(" ", errors));
         }
     }
+
+    public async Task<IReadOnlyList<string>> GetRolesAsync(Guid userId)
+    {
+        var roles = await _identityService.GetRolesAsync(userId);
+        if (roles is null)
+        {
+            throw new KeyNotFoundException("User not found.");
+        }
+
+        return roles.ToList();
+    }
+
+    public async Task<bool> HasRoleAsync(Guid userId, string role)
+    {
+        if (!Enum.TryParse<Role>(role, ignoreCase: true, out var parsed))
+        {
+            throw new ArgumentException($"Invalid role '{role}'.");
+        }
+
+        var roles = await GetRolesAsync(userId);
+        return roles.Contains(parsed.ToString());
+    }
+
+    public async Task SetRolesAsync(Guid userId, IEnumerable<string> roles)
+    {
+        var parsedRoles = new List<string>();
+
+        foreach (var role in roles.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!Enum.TryParse<Role>(role, ignoreCase: true, out var parsed))
+            {
+                throw new ArgumentException($"Invalid role '{role}'.");
+            }
+
+            parsedRoles.Add(parsed.ToString());
+        }
+
+        var (succeeded, errors) = await _identityService.SetRolesAsync(userId, parsedRoles);
+
+        if (!succeeded)
+        {
+            throw new InvalidOperationException(string.Join(" ", errors));
+        }
+    }
 }
