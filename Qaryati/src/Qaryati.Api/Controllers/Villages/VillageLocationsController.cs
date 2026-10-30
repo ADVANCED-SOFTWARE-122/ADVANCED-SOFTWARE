@@ -1,13 +1,13 @@
+using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Qaryati.Application.Services.Interfaces;
 using Qaryati.Contracts.DTO.Requests.Geography;
-
 
 namespace Qaryati.Api.Controllers.Villages;
 
 [ApiController]
 [Route("api/v1/villages/{villageId:int}/locations")]
-public class VillageLocationsController(IVillageLocationService service) : ControllerBase
+public class VillageLocationsController(IVillageLocationService service,IVillageLocationRouteService routeService,IValidator<CalculateVillageRouteRequest> routeValidator) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> GetAll(int villageId)
@@ -23,6 +23,15 @@ public class VillageLocationsController(IVillageLocationService service) : Contr
         var location = await service.GetByIdAsync(villageId, id);
         if (location is null)return NotFound(new { message = "Village or location was not found." });
         return Ok(location);
+    }
+
+    [HttpGet("{locationId:int}/route")]
+    public async Task<IActionResult> CalculateRoute(int villageId,int locationId,[FromQuery] CalculateVillageRouteRequest request)
+    {
+        await routeValidator.ValidateAndThrowAsync(request);
+        var route = await routeService.CalculateAsync(villageId,locationId,request.OriginLatitude,request.OriginLongitude);
+        if (route is null)return NotFound(new { message = "Village or location was not found." });
+        return Ok(route);
     }
 
     [HttpPost]
