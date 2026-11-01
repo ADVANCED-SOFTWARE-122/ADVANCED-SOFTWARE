@@ -4,6 +4,7 @@ using Qaryati.Application.Repositories.Interfaces;
 using Qaryati.Application.Services.Classes;
 
 namespace Qaryati.Application.Tests.Services;
+using Qaryati.Contracts.DTO.Requests.Geography;
 
 public class VillageLocationServiceTests
 {
@@ -70,5 +71,27 @@ public class VillageLocationServiceTests
         );
 
         _repositoryMock.VerifyNoOtherCalls();
+    }
+    [Fact]
+    public async Task CreateAsync_VillageExists_CreatesLocationSuccessfully()
+    {
+
+        int villageId = 1;
+        var request = new CreateVillageLocationRequest{
+
+        };
+
+        _repositoryMock.Setup(r => r.VillageExistsAsync(villageId)).ReturnsAsync(true);
+
+        var result = await _service.CreateAsync(villageId, request);
+
+        Assert.NotNull(result);
+
+        _repositoryMock.Verify(
+            r => r.VillageExistsAsync(villageId), Times.Once
+        );
+        _repositoryMock.Verify(
+            r => r.SaveChangesAsync(), Times.Once
+        );
     }
 }
