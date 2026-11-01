@@ -242,4 +242,51 @@ public class VillageLocationServiceTests
             r => r.SaveChangesAsync(), Times.Once
         );
     }
+    [Fact]
+    public async Task DeleteAsync_LocationDoesNotExist_ReturnsFalse()
+    {
+        int villageId = 1;
+        int id = 1;
+
+        var result = await _service.DeleteAsync(villageId, id);
+
+        Assert.False(result);
+
+        _repositoryMock.Verify(
+            r => r.GetByIdAsync(villageId, id), Times.Once
+        );
+
+        _repositoryMock.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_LocationExists_DeletesSuccessfully()
+    {
+        int villageId = 1;
+        int id = 1;
+
+        var location = new VillageLocation
+        {
+            Id = id,
+            VillageId = villageId
+        };
+
+        _repositoryMock.Setup(r => r.GetByIdAsync(villageId, id)).ReturnsAsync(location);
+
+        var result = await _service.DeleteAsync(villageId, id);
+
+        Assert.True(result);
+
+        _repositoryMock.Verify(
+            r => r.GetByIdAsync(villageId, id), Times.Once
+        );
+
+        _repositoryMock.Verify(
+            r => r.DeleteAsync(location), Times.Once
+        );
+
+        _repositoryMock.Verify(
+            r => r.SaveChangesAsync(), Times.Once
+        );
+    }
 }
