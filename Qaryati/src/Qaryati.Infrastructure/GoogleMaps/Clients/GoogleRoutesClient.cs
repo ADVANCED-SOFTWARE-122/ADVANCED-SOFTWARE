@@ -10,7 +10,7 @@ namespace Qaryati.Infrastructure.GoogleMaps.Clients;
 
 public class GoogleRoutesClient : IGoogleRoutesClient
 {
-    private const string FieldMask ="routes.distanceMeters,routes.duration";
+    private const string FieldMask = "routes.distanceMeters,routes.duration";
 
     private readonly HttpClient _httpClient;
     private readonly GoogleMapsOptions _options;
@@ -30,7 +30,7 @@ public class GoogleRoutesClient : IGoogleRoutesClient
             throw new InvalidOperationException("Google Routes API key is not configured.");
         }
 
-        using var httpRequest = new HttpRequestMessage(HttpMethod.Post,_options.RoutesApiUrl);
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, _options.RoutesApiUrl);
         httpRequest.Headers.Add("X-Goog-Api-Key", _options.ApiKey);
         httpRequest.Headers.Add("X-Goog-FieldMask", FieldMask);
         httpRequest.Content = JsonContent.Create(request);
@@ -38,15 +38,15 @@ public class GoogleRoutesClient : IGoogleRoutesClient
 
         try
         {
-        response = await _httpClient.SendAsync(httpRequest);
+            response = await _httpClient.SendAsync(httpRequest);
         }
         catch (TaskCanceledException ex)
         {
-        throw new GoogleRoutesTimeoutException(ex);
+            throw new GoogleRoutesTimeoutException(ex);
         }
         catch (HttpRequestException ex)
         {
-        throw new GoogleRoutesUnavailableException(ex);
+            throw new GoogleRoutesUnavailableException(ex);
         }
 
         using (response)

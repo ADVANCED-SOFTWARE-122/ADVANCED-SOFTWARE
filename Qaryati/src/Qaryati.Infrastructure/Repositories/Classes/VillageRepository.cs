@@ -13,13 +13,13 @@ public class VillageRepository : IVillageRepository
     private readonly QaryatiDbContext _context;
     private readonly VillageSortStrategyResolver _sortResolver;
 
-    public VillageRepository(QaryatiDbContext context,VillageSortStrategyResolver sortResolver)
+    public VillageRepository(QaryatiDbContext context, VillageSortStrategyResolver sortResolver)
     {
         _context = context;
         _sortResolver = sortResolver;
     }
 
-    public async Task<List<Village>> GetAllAsync(string? search,string? governorate,int page,int pageSize,VillageSortBy sortBy,SortDirection sortDirection)
+    public async Task<List<Village>> GetAllAsync(string? search, string? governorate, int page, int pageSize, VillageSortBy sortBy, SortDirection sortDirection)
     {
         IQueryable<Village> query = _context.Villages;
         if (!string.IsNullOrWhiteSpace(search))
@@ -35,7 +35,7 @@ public class VillageRepository : IVillageRepository
         query = strategy.Apply(query, sortDirection);
         return await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
     }
-    public async Task<int> CountAsync(string? search,string? governorate)
+    public async Task<int> CountAsync(string? search, string? governorate)
     {
         var query = _context.Villages.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(search))
@@ -69,15 +69,15 @@ public class VillageRepository : IVillageRepository
         await _context.SaveChangesAsync();
     }
     public async Task<Village?> GetByIdForUpdateAsync(int id)
-{
-    return await _context.Villages.FirstOrDefaultAsync(v => v.Id == id);
-}
-   
-   public async Task<bool> DeleteAsync(int id)
-{
-    var village = await _context.Villages.FirstOrDefaultAsync(v => v.Id == id);
-    if (village is null)return false;
-    _context.Villages.Remove(village);
-    return true;
-}
+    {
+        return await _context.Villages.FirstOrDefaultAsync(v => v.Id == id);
+    }
+
+    public async Task<bool> DeleteAsync(int id)
+    {
+        var village = await _context.Villages.FirstOrDefaultAsync(v => v.Id == id);
+        if (village is null) return false;
+        _context.Villages.Remove(village);
+        return true;
+    }
 }

@@ -18,7 +18,7 @@ public class HistoricalEvent
     public bool IsApproximateDate { get; private set; }
     private HistoricalEvent() { }
 
-    public HistoricalEvent(int villageId,string title,string description, DateTime? eventDate = null,bool isApproximateDate = false)
+    public HistoricalEvent(int villageId, string title, string description, DateTime? eventDate = null, bool isApproximateDate = false)
     {
         VillageId = villageId;
         Title = title;

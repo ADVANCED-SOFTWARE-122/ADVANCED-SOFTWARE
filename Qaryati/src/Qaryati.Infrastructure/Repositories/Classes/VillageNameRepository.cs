@@ -5,11 +5,11 @@ using Qaryati.Domain.Villages;
 using Qaryati.Infrastructure.Persistence;
 namespace Qaryati.Infrastructure.Repositories;
 
-public class VillageNameRepository(QaryatiDbContext context): IVillageNameRepository
+public class VillageNameRepository(QaryatiDbContext context) : IVillageNameRepository
 {
     public async Task<List<VillageName>> GetAllAsync(int villageId)
     {
-        return await context.VillageNames.Where(x => x.VillageId == villageId) .OrderBy(x => x.Id).ToListAsync();
+        return await context.VillageNames.Where(x => x.VillageId == villageId).OrderBy(x => x.Id).ToListAsync();
     }
 
     public async Task<VillageName?> GetByIdAsync(int id)
@@ -25,7 +25,7 @@ public class VillageNameRepository(QaryatiDbContext context): IVillageNameReposi
     public async Task<bool> DeleteAsync(int id)
     {
         var villageName = await context.VillageNames.FindAsync(id);
-        if (villageName is null)return false;
+        if (villageName is null) return false;
         context.VillageNames.Remove(villageName);
         return true;
     }

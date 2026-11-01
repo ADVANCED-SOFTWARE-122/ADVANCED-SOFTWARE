@@ -38,15 +38,15 @@ public class VillagesController : ControllerBase
     public async Task<IActionResult> Create(CreateVillageRequest request)
     {
         var village = await _villageService.CreateAsync(request);
-            return CreatedAtAction(nameof(GetById),new{id = village.Id },village);
+        return CreatedAtAction(nameof(GetById), new { id = village.Id }, village);
     }
 
     [Authorize(Roles = "Admin")]
     [HttpDelete("{id:int}")]
-public async Task<IActionResult> Delete(int id)
-{
-    var deleted = await _villageService.DeleteAsync(id);
-    if (!deleted)return NotFound();
-    return NoContent();
-}
+    public async Task<IActionResult> Delete(int id)
+    {
+        var deleted = await _villageService.DeleteAsync(id);
+        if (!deleted) return NotFound();
+        return NoContent();
+    }
 }

@@ -21,18 +21,18 @@ public class VillageNameService(
         var name = await repository.GetByIdAsync(id);
         return name is null ? null : VillageNameMapper.ToResponse(name);
     }
-public async Task<VillageNameResponse> CreateAsync(
-    int villageId,
-    CreateVillageNameRequest request)
-{
-    var entity = VillageNameMapper.ToEntity(request);
-    entity.VillageId = villageId;
+    public async Task<VillageNameResponse> CreateAsync(
+        int villageId,
+        CreateVillageNameRequest request)
+    {
+        var entity = VillageNameMapper.ToEntity(request);
+        entity.VillageId = villageId;
 
-    await repository.AddAsync(entity);
-    await repository.SaveChangesAsync();
+        await repository.AddAsync(entity);
+        await repository.SaveChangesAsync();
 
-    return VillageNameMapper.ToResponse(entity);
-}
+        return VillageNameMapper.ToResponse(entity);
+    }
 
     public async Task<VillageNameResponse?> UpdateAsync(
         int id,

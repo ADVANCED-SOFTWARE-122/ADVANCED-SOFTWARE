@@ -9,14 +9,14 @@ public static class GoogleRouteMapper
     public static VillageRouteResponse ToResponse(GoogleRouteResponse googleResponse)
     {
         ArgumentNullException.ThrowIfNull(googleResponse);
-        if (googleResponse.Routes.Count == 0)throw new InvalidOperationException("Google Routes API did not return a route.");
+        if (googleResponse.Routes.Count == 0) throw new InvalidOperationException("Google Routes API did not return a route.");
         var route = googleResponse.Routes[0];
-        if (string.IsNullOrWhiteSpace(route.Duration) ||!route.Duration.EndsWith('s'))
+        if (string.IsNullOrWhiteSpace(route.Duration) || !route.Duration.EndsWith('s'))
         {
             throw new InvalidOperationException("Google Routes API returned an invalid duration.");
         }
 
-        if (!double.TryParse(route.Duration[..^1],NumberStyles.Float,CultureInfo.InvariantCulture,out var durationSeconds))
+        if (!double.TryParse(route.Duration[..^1], NumberStyles.Float, CultureInfo.InvariantCulture, out var durationSeconds))
         {
             throw new InvalidOperationException("Google Routes API returned an invalid duration.");
         }

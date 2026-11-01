@@ -6,7 +6,7 @@ public class GoogleRoutesApiException : GoogleRoutesException
 {
     public HttpStatusCode StatusCode { get; }
 
-    public GoogleRoutesApiException(HttpStatusCode statusCode): base($"Google Routes API returned HTTP {(int)statusCode}.")
+    public GoogleRoutesApiException(HttpStatusCode statusCode) : base($"Google Routes API returned HTTP {(int)statusCode}.")
     {
         StatusCode = statusCode;
     }

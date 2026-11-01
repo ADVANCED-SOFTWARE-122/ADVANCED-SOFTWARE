@@ -38,10 +38,10 @@ public class InformationSourceService : IInformationSourceService
         return _mapper.ToResponse(source);
     }
 
-    public async Task<InformationSourceResponse?> UpdateAsync(int id,UpdateInformationSourceRequest request)
+    public async Task<InformationSourceResponse?> UpdateAsync(int id, UpdateInformationSourceRequest request)
     {
         var source = await _repository.GetByIdAsync(id);
-        if (source is null)return null;
+        if (source is null) return null;
         _mapper.UpdateEntity(source, request);
         await _repository.SaveChangesAsync();
         return _mapper.ToResponse(source);
@@ -51,9 +51,9 @@ public class InformationSourceService : IInformationSourceService
     {
         var source = await _repository.GetByIdAsync(id);
 
-        if (source is null)return false;
+        if (source is null) return false;
 
-        if (await _repository.HasRelationshipsAsync(id))throw new InvalidOperationException("Cannot delete an information source that is being used.");
+        if (await _repository.HasRelationshipsAsync(id)) throw new InvalidOperationException("Cannot delete an information source that is being used.");
         await _repository.DeleteAsync(source);
         return true;
     }

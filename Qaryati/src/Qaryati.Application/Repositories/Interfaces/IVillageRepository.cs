@@ -5,7 +5,7 @@ namespace Qaryati.Application.Villages.Interfaces;
 
 public interface IVillageRepository
 {
-    Task<List<Village>> GetAllAsync(string? search,string? governorate,int page,int pageSize,VillageSortBy sortBy,SortDirection sortDirection);
+    Task<List<Village>> GetAllAsync(string? search, string? governorate, int page, int pageSize, VillageSortBy sortBy, SortDirection sortDirection);
 
     Task<int> CountAsync(string? search, string? governorate);
 

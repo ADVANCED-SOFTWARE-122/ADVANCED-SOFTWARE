@@ -10,6 +10,6 @@ public interface IVillageService
     Task<PagedResponse<VillageResponse>> GetAllAsync(VillageQueryRequest request);
     Task<VillageResponse?> GetByIdAsync(int id);
     Task<VillageResponse> CreateAsync(CreateVillageRequest request);
-    Task<VillageResponse?> UpdateAsync(int id,UpdateVillageRequest request);
+    Task<VillageResponse?> UpdateAsync(int id, UpdateVillageRequest request);
     Task<bool> DeleteAsync(int id);
 }

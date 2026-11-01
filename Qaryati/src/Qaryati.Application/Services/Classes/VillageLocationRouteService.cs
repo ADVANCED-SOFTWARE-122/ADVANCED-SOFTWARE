@@ -5,11 +5,11 @@ using Qaryati.Contracts.DTO.Responses.Geography;
 
 namespace Qaryati.Application.Services.Classes;
 
-public class VillageLocationRouteService(IVillageLocationRepository locationRepository,IVillageRouteService villageRouteService) : IVillageLocationRouteService
+public class VillageLocationRouteService(IVillageLocationRepository locationRepository, IVillageRouteService villageRouteService) : IVillageLocationRouteService
 {
-    public async Task<VillageRouteResponse?> CalculateAsync(int villageId,int locationId,double originLatitude,double originLongitude)
+    public async Task<VillageRouteResponse?> CalculateAsync(int villageId, int locationId, double originLatitude, double originLongitude)
     {
-        var location = await locationRepository.GetByIdAsync(villageId,locationId);
+        var location = await locationRepository.GetByIdAsync(villageId, locationId);
         if (location is null)
         {
             return null;
@@ -21,6 +21,6 @@ public class VillageLocationRouteService(IVillageLocationRepository locationRepo
             throw new ValidationException("The selected village location does not have coordinates.");
         }
 
-        return await villageRouteService.CalculateAsync( originLatitude,originLongitude,location.Latitude.Value,location.Longitude.Value);
+        return await villageRouteService.CalculateAsync(originLatitude, originLongitude, location.Latitude.Value, location.Longitude.Value);
     }
 }

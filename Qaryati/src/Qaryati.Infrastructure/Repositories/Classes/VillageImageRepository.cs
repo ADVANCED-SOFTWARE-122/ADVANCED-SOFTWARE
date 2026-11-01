@@ -5,7 +5,7 @@ using Qaryati.Infrastructure.Persistence;
 
 namespace Qaryati.Infrastructure.Repositories;
 
-public class VillageImageRepository(QaryatiDbContext context): IVillageImageRepository
+public class VillageImageRepository(QaryatiDbContext context) : IVillageImageRepository
 {
     public async Task<List<VillageImage>> GetAllAsync(int villageId)
     {
@@ -25,7 +25,7 @@ public class VillageImageRepository(QaryatiDbContext context): IVillageImageRepo
     public async Task<bool> DeleteAsync(int id)
     {
         var image = await context.VillageImages.FindAsync(id);
-        if (image is null)return false;
+        if (image is null) return false;
         context.VillageImages.Remove(image);
         return true;
     }
@@ -35,7 +35,7 @@ public class VillageImageRepository(QaryatiDbContext context): IVillageImageRepo
         await context.SaveChangesAsync();
     }
     public async Task<bool> VillageExistsAsync(int villageId)
-{
-    return await context.Villages.AnyAsync(x => x.Id == villageId);
-}
+    {
+        return await context.Villages.AnyAsync(x => x.Id == villageId);
+    }
 }

@@ -4,5 +4,5 @@ namespace Qaryati.Application.Services.Interfaces;
 
 public interface IVillageLocationRouteService
 {
-    Task<VillageRouteResponse?> CalculateAsync(int villageId,int locationId,double originLatitude,double originLongitude);
+    Task<VillageRouteResponse?> CalculateAsync(int villageId, int locationId, double originLatitude, double originLongitude);
 }

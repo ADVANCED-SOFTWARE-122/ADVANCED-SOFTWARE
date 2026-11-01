@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 namespace Qaryati.Domain.Common.Validators;
+
 public static partial class SlugValidator
 {
     private static readonly Regex SlugPattern = new(
