@@ -33,4 +33,25 @@ public class VillageLocationServiceTests
         _repositoryMock.Verify(
             r => r.GetAllAsync(It.IsAny<int>()),Times.Never);
     }
+
+    [Fact]
+    public async Task GetAllAsync_VillageExistsButHasNoLocations_ReturnsEmptyList()
+    {
+        int villageId = 1;
+        _repositoryMock.Setup(r => r.VillageExistsAsync(villageId)).ReturnsAsync(true);
+        _repositoryMock.Setup(r => r.GetAllAsync(villageId)).ReturnsAsync([]);
+
+        var result = await _service.GetAllAsync(villageId);
+
+        Assert.NotNull(result);
+        Assert.Empty(result);
+
+        _repositoryMock.Verify(
+            r => r.VillageExistsAsync(villageId), Times.Once
+        );
+
+        _repositoryMock.Verify(
+            r => r.GetAllAsync(villageId), Times.Once
+        );
+    }
 }

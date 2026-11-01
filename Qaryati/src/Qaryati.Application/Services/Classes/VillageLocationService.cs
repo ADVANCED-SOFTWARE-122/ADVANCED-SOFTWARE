@@ -13,6 +13,7 @@ public class VillageLocationService(IVillageLocationRepository repository) : IVi
         if (!await repository.VillageExistsAsync(villageId)) return null;
         var locations = await repository.GetAllAsync(villageId);
         return locations.Select(VillageLocationMapper.ToResponse).ToList();
+
     }
 
     public async Task<VillageLocationResponse?> GetByIdAsync(int villageId, int id)
