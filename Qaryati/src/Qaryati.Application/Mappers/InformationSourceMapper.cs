@@ -33,7 +33,7 @@ public class InformationSourceMapper
         };
     }
 
-    public void UpdateEntity(InformationSource source,UpdateInformationSourceRequest request)
+    public void UpdateEntity(InformationSource source, UpdateInformationSourceRequest request)
     {
         source.Title = request.Title;
         source.Publisher = request.Publisher;

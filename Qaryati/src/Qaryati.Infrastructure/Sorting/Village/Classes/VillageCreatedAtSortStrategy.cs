@@ -8,8 +8,8 @@ public class VillageCreatedAtSortStrategy : IVillageSortStrategy
 {
     public VillageSortBy SortBy => VillageSortBy.CreatedAtUtc;
 
-    public IOrderedQueryable<Domain.Villages.Village> Apply(IQueryable<Domain.Villages.Village> query,SortDirection direction)
+    public IOrderedQueryable<Domain.Villages.Village> Apply(IQueryable<Domain.Villages.Village> query, SortDirection direction)
     {
-        return direction == SortDirection.Desc? query.OrderByDescending(v => v.CreatedAtUtc).ThenBy(v => v.Id): query.OrderBy(v => v.CreatedAtUtc).ThenBy(v => v.Id);
+        return direction == SortDirection.Desc ? query.OrderByDescending(v => v.CreatedAtUtc).ThenBy(v => v.Id) : query.OrderBy(v => v.CreatedAtUtc).ThenBy(v => v.Id);
     }
 }

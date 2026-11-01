@@ -19,7 +19,7 @@ public class AuditRecord
 
     private AuditRecord() { }
 
-    public AuditRecord(string entityType,int entityId,AuditAction action, string? changedBy = null)
+    public AuditRecord(string entityType, int entityId, AuditAction action, string? changedBy = null)
     {
         EntityType = entityType;
         EntityId = entityId;

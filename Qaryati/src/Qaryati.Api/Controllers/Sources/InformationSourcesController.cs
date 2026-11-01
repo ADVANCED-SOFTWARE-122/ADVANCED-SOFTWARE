@@ -26,7 +26,7 @@ public class InformationSourcesController : ControllerBase
     public async Task<IActionResult> GetById(int id)
     {
         var source = await _service.GetByIdAsync(id);
-        if (source is null)return NotFound();
+        if (source is null) return NotFound();
         return Ok(source);
     }
 
@@ -34,14 +34,14 @@ public class InformationSourcesController : ControllerBase
     public async Task<IActionResult> Create([FromBody] CreateInformationSourceRequest request)
     {
         var source = await _service.CreateAsync(request);
-        return CreatedAtAction(nameof(GetById),new { id = source.Id },source);
+        return CreatedAtAction(nameof(GetById), new { id = source.Id }, source);
     }
 
     [HttpPut("{id:int}")]
-    public async Task<IActionResult> Update(int id,[FromBody] UpdateInformationSourceRequest request)
+    public async Task<IActionResult> Update(int id, [FromBody] UpdateInformationSourceRequest request)
     {
         var source = await _service.UpdateAsync(id, request);
-        if (source is null)return NotFound();
+        if (source is null) return NotFound();
         return Ok(source);
     }
 
@@ -51,7 +51,7 @@ public class InformationSourcesController : ControllerBase
         try
         {
             var deleted = await _service.DeleteAsync(id);
-            if (!deleted)return NotFound();
+            if (!deleted) return NotFound();
             return NoContent();
         }
         catch (InvalidOperationException exception)

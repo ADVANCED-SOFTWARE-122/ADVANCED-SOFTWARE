@@ -2,6 +2,7 @@
 using System.ComponentModel.DataAnnotations;
 
 namespace Qaryati.Contracts.DTO.Requests.Villages;
+
 public class UpdateVillageRequest
 {
     [Required]

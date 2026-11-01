@@ -20,7 +20,7 @@ public class PopulationRecordMapper
         };
     }
 
-    public PopulationRecord ToEntity(int villageId,CreatePopulationRecordRequest request)
+    public PopulationRecord ToEntity(int villageId, CreatePopulationRecordRequest request)
     {
         return new PopulationRecord
         {
@@ -32,7 +32,7 @@ public class PopulationRecordMapper
         };
     }
 
-    public void UpdateEntity(PopulationRecord record,UpdatePopulationRecordRequest request)
+    public void UpdateEntity(PopulationRecord record, UpdatePopulationRecordRequest request)
     {
         record.Population = request.Population;
         record.ReferenceYear = request.ReferenceYear;

@@ -20,7 +20,7 @@ public class PopulationRecordsController : ControllerBase
     public async Task<IActionResult> GetByVillage(int villageId)
     {
         var records = await _populationRecordService.GetByVillageAsync(villageId);
-        if (records is null)return NotFound();
+        if (records is null) return NotFound();
         return Ok(records);
     }
 
@@ -28,19 +28,19 @@ public class PopulationRecordsController : ControllerBase
     public async Task<IActionResult> GetById(int villageId, int id)
     {
         var record = await _populationRecordService.GetByIdAsync(villageId, id);
-        if (record is null)return NotFound();
+        if (record is null) return NotFound();
         return Ok(record);
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create(int villageId,CreatePopulationRecordRequest request)
+    public async Task<IActionResult> Create(int villageId, CreatePopulationRecordRequest request)
     {
         try
         {
             var record = await _populationRecordService.CreateAsync(villageId, request);
-            if (record is null)return NotFound();
-        
-            return CreatedAtAction(nameof(GetById),new { villageId, id = record.Id },record);
+            if (record is null) return NotFound();
+
+            return CreatedAtAction(nameof(GetById), new { villageId, id = record.Id }, record);
         }
         catch (InvalidOperationException exception)
         {
@@ -53,12 +53,12 @@ public class PopulationRecordsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    public async Task<IActionResult> Update(int villageId,int id,UpdatePopulationRecordRequest request)
+    public async Task<IActionResult> Update(int villageId, int id, UpdatePopulationRecordRequest request)
     {
         try
         {
             var record = await _populationRecordService.UpdateAsync(villageId, id, request);
-            if (record is null)return NotFound();
+            if (record is null) return NotFound();
             return Ok(record);
         }
         catch (InvalidOperationException exception)
@@ -75,7 +75,7 @@ public class PopulationRecordsController : ControllerBase
     public async Task<IActionResult> Delete(int villageId, int id)
     {
         var deleted = await _populationRecordService.DeleteAsync(villageId, id);
-        if (!deleted)return NotFound();
+        if (!deleted) return NotFound();
         return NoContent();
     }
 }

@@ -1,4 +1,4 @@
-using  Qaryati.Contracts.Enums.Villages;
+using Qaryati.Contracts.Enums.Villages;
 
 namespace Qaryati.Contracts.DTO.Requests.VillageNames;
 

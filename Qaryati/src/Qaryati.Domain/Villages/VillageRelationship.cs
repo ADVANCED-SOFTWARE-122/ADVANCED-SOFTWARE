@@ -22,7 +22,7 @@ public class VillageRelationship
     {
     }
 
-    public VillageRelationship(int villageId,int relatedVillageId, VillageRelationshipType type)
+    public VillageRelationship(int villageId, int relatedVillageId, VillageRelationshipType type)
     {
         VillageId = villageId;
         RelatedVillageId = relatedVillageId;

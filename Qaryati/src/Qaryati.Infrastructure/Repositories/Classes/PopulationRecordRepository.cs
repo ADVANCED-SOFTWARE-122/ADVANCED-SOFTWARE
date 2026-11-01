@@ -21,12 +21,12 @@ public class PopulationRecordRepository : IPopulationRecordRepository
     public async Task<PopulationRecord?> GetByIdAsync(int villageId, int id)
     {
         return await _context.PopulationRecords.Include(record => record.Source)
-            .FirstOrDefaultAsync(record =>record.VillageId == villageId &&record.Id == id);
+            .FirstOrDefaultAsync(record => record.VillageId == villageId && record.Id == id);
     }
 
-    public async Task<bool> ExistsForVillageAndYearAsync(int villageId,int referenceYear,int? excludeRecordId = null)
+    public async Task<bool> ExistsForVillageAndYearAsync(int villageId, int referenceYear, int? excludeRecordId = null)
     {
-        return await _context.PopulationRecords.AnyAsync(record =>record.VillageId == villageId &&record.ReferenceYear == referenceYear &&(!excludeRecordId.HasValue ||record.Id != excludeRecordId.Value));
+        return await _context.PopulationRecords.AnyAsync(record => record.VillageId == villageId && record.ReferenceYear == referenceYear && (!excludeRecordId.HasValue || record.Id != excludeRecordId.Value));
     }
 
     public async Task<bool> SourceExistsAsync(int sourceId)

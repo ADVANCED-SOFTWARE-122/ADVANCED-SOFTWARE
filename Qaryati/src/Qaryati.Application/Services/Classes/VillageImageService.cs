@@ -21,16 +21,16 @@ public class VillageImageService(
     public async Task<VillageImageResponse?> GetByIdAsync(int villageId, int id)
     {
         var image = await repository.GetByIdAsync(id);
-        if (image is null || image.VillageId != villageId)return null;
+        if (image is null || image.VillageId != villageId) return null;
         return VillageImageMapper.ToResponse(image);
     }
 
-    public async Task<VillageImageResponse?> UploadAsync(int villageId,IFormFile file,string title,string? description)
+    public async Task<VillageImageResponse?> UploadAsync(int villageId, IFormFile file, string title, string? description)
     {
         var extension = VillageImageValidator.Validate(file);
         VillageImageValidator.ValidateTitle(title);
         VillageImageValidator.ValidateDescription(description);
-        if (!await repository.VillageExistsAsync(villageId))return null;
+        if (!await repository.VillageExistsAsync(villageId)) return null;
         var fileName = await storage.SaveAsync(file.OpenReadStream(), extension);
         try
         {
@@ -59,18 +59,18 @@ public class VillageImageService(
     public async Task<(Stream File, string ContentType)?> GetFileAsync(int villageId, int id)
     {
         var image = await repository.GetByIdAsync(id);
-        if (image is null || image.VillageId != villageId)return null;
+        if (image is null || image.VillageId != villageId) return null;
         var file = await storage.OpenReadAsync(image.FileName);
-        if (file is null)return null;
+        if (file is null) return null;
         return (file, image.ContentType);
     }
 
     public async Task<bool> DeleteAsync(int villageId, int id)
     {
         var image = await repository.GetByIdAsync(id);
-        if (image is null || image.VillageId != villageId)return false;
+        if (image is null || image.VillageId != villageId) return false;
         var deleted = await repository.DeleteAsync(id);
-        if (!deleted)return false;
+        if (!deleted) return false;
         await repository.SaveChangesAsync();
         await storage.DeleteAsync(image.FileName);
         return true;
