@@ -54,4 +54,21 @@ public class VillageLocationServiceTests
             r => r.GetAllAsync(villageId), Times.Once
         );
     }
+
+    [Fact]
+    public async Task CreateAsync_VillageDoesNotExist_ReturnsNull()
+    {
+        int villageId = 1;
+        _repositoryMock.Setup(r => r.VillageExistsAsync(villageId)).ReturnsAsync(false);
+
+        var result = await _service.CreateAsync(villageId, null!);
+
+        Assert.Null(result);
+
+        _repositoryMock.Verify(
+            r => r.VillageExistsAsync(villageId), Times.Once
+        );
+
+        _repositoryMock.VerifyNoOtherCalls();
+    }
 }
