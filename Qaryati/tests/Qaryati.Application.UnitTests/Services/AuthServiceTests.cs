@@ -55,5 +55,56 @@ public class AuthServiceTests
         _identity.Verify(x => x.CreateUserAsync(request.Email, request.Password), Times.Once);
         _token.VerifyNoOtherCalls();
     }
+
+    [Fact]
+    public async Task LoginAsync_InvalidCredentials_ReturnsNull()
+    {
+        var request = new LoginRequest
+        {
+            Email = "test@example.com",
+            Password = "WrongPassword"
+        };
+
+        _identity.Setup(x => x.ValidateCredentialsAsync(request.Email, request.Password))
+            .ReturnsAsync((IdentityUserInfo?)null);
+
+        var result = await Create().LoginAsync(request);
+
+        Assert.Null(result);
+
+        _identity.Verify(x => x.ValidateCredentialsAsync(request.Email, request.Password), Times.Once);
+        _token.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task LoginAsync_ValidCredentials_ReturnsToken()
+    {
+        var request = new LoginRequest
+        {
+            Email = "test@example.com",
+            Password = "Password123!"
+        };
+
+        var userId = Guid.NewGuid();
+        var roles = new List<string> { "User" };
+        var user = new IdentityUserInfo(userId, request.Email, roles);
+        var expiresAt = DateTime.UtcNow.AddHours(1);
+
+        _identity.Setup(x => x.ValidateCredentialsAsync(request.Email, request.Password))
+            .ReturnsAsync(user);
+
+        _token.Setup(x => x.Generate(userId, request.Email, roles))
+            .Returns(("test-jwt-token", expiresAt));
+
+        var result = await Create().LoginAsync(request);
+
+        Assert.NotNull(result);
+        Assert.Equal("test-jwt-token", result.Token);
+        Assert.Equal(expiresAt, result.ExpiresAt);
+
+        _identity.Verify(x => x.ValidateCredentialsAsync(request.Email, request.Password), Times.Once);
+        _token.Verify(x => x.Generate(userId, request.Email, roles), Times.Once);
+    }
+
 }
 
