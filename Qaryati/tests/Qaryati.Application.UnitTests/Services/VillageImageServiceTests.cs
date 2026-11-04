@@ -430,4 +430,111 @@ public class VillageImageServiceTests
         _storage.VerifyNoOtherCalls();
     }
 
+
+    [Fact]
+    public async Task GetFileAsync_ImageDoesNotExist_ReturnsNull()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        _repository.Setup(x => x.GetByIdAsync(id)).ReturnsAsync((VillageImage?)null);
+
+        var result = await Create().GetFileAsync(villageId, id);
+
+        Assert.Null(result);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _storage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task GetFileAsync_ImageBelongsToDifferentVillage_ReturnsNull()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        var image = new VillageImage
+        {
+            Id = id,
+            VillageId = 3,
+            Title = "Village View",
+            FileName = "village.jpg",
+            ContentType = "image/jpeg",
+            FileSize = 2048
+        };
+
+        _repository.Setup(x => x.GetByIdAsync(id)).ReturnsAsync(image);
+
+        var result = await Create().GetFileAsync(villageId, id);
+
+        Assert.Null(result);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _storage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task GetFileAsync_FileDoesNotExist_ReturnsNull()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        var image = new VillageImage
+        {
+            Id = id,
+            VillageId = villageId,
+            Title = "Village View",
+            FileName = "village.jpg",
+            ContentType = "image/jpeg",
+            FileSize = 2048
+        };
+
+        _repository.Setup(x => x.GetByIdAsync(id)).ReturnsAsync(image);
+        _storage.Setup(x => x.OpenReadAsync(image.FileName)).ReturnsAsync((Stream?)null);
+
+        var result = await Create().GetFileAsync(villageId, id);
+
+        Assert.Null(result);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _storage.Verify(x => x.OpenReadAsync(image.FileName), Times.Once);
+        _storage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task GetFileAsync_FileExists_ReturnsFileSuccessfully()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        var image = new VillageImage
+        {
+            Id = id,
+            VillageId = villageId,
+            Title = "Village View",
+            FileName = "village.jpg",
+            ContentType = "image/jpeg",
+            FileSize = 2048
+        };
+
+        using var stream = new MemoryStream(new byte[] { 1, 2, 3, 4, 5 });
+
+        _repository.Setup(x => x.GetByIdAsync(id)).ReturnsAsync(image);
+        _storage.Setup(x => x.OpenReadAsync(image.FileName)).ReturnsAsync(stream);
+
+        var result = await Create().GetFileAsync(villageId, id);
+
+        Assert.NotNull(result);
+        Assert.Same(stream, result.Value.File);
+        Assert.Equal("image/jpeg", result.Value.ContentType);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _storage.Verify(x => x.OpenReadAsync(image.FileName), Times.Once);
+        _storage.VerifyNoOtherCalls();
+    }
+
 }
