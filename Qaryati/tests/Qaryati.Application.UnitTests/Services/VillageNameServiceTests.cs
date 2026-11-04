@@ -128,4 +128,51 @@ public class VillageNameServiceTests
         _repository.VerifyNoOtherCalls();
     }
 
+
+    [Fact]
+    public async Task GetByIdAsync_NameExists_ReturnsName()
+    {
+        int id = 1;
+
+        var name = new VillageName
+        {
+            Id = id,
+            VillageId = 10,
+            Name = "Nablus",
+            Language = "English",
+            Type = (VillageNameType)1,
+            SourceId = 2
+        };
+
+        _repository.Setup(x => x.GetByIdAsync(id)).ReturnsAsync(name);
+
+        var result = await Create().GetByIdAsync(id);
+
+        Assert.NotNull(result);
+        Assert.Equal(name.Id, result.Id);
+        Assert.Equal(name.VillageId, result.VillageId);
+        Assert.Equal(name.Name, result.Name);
+        Assert.Equal(name.Language, result.Language);
+        Assert.Equal((Qaryati.Contracts.Enums.Villages.VillageNameType)name.Type, result.Type);
+        Assert.Equal(name.SourceId, result.SourceId);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_NameNotFound_ReturnsNull()
+    {
+        int id = 999;
+
+        _repository.Setup(x => x.GetByIdAsync(id)).ReturnsAsync((VillageName?)null);
+
+        var result = await Create().GetByIdAsync(id);
+
+        Assert.Null(result);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
 }
