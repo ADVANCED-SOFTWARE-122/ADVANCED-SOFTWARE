@@ -30,7 +30,6 @@ public class PopulationRecordServiceTests
     public async Task GetByVillageAsync_VillageDoesNotExist_ReturnsEmptyList()
     {
         int villageId = 1;
-
         _villageRepository.Setup(x => x.GetByIdAsync(villageId)).ReturnsAsync((Village?)null);
 
         var result = await Create().GetByVillageAsync(villageId);
@@ -156,5 +155,63 @@ public class PopulationRecordServiceTests
         _repository.Verify(x => x.GetByVillageAsync(villageId), Times.Once);
         _repository.VerifyNoOtherCalls();
     }
+
+
+    [Fact]
+    public async Task GetByIdAsync_RecordDoesNotExist_ReturnsNull()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        _repository.Setup(x => x.GetByIdAsync(villageId, id)).ReturnsAsync((PopulationRecord?)null);
+
+        var result = await Create().GetByIdAsync(villageId, id);
+
+        Assert.Null(result);
+
+        _repository.Verify(x => x.GetByIdAsync(villageId, id), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _villageRepository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_RecordExists_ReturnsRecord()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        var record = new PopulationRecord
+        {
+            Id = id,
+            VillageId = villageId,
+            Population = 5000,
+            ReferenceYear = 2025,
+            SourceId = 3,
+            Source = new InformationSource
+            {
+                Id = 3,
+                Title = "Population Statistics"
+            },
+            Notes = "Official census"
+        };
+
+        _repository.Setup(x => x.GetByIdAsync(villageId, id)).ReturnsAsync(record);
+
+        var result = await Create().GetByIdAsync(villageId, id);
+
+        Assert.NotNull(result);
+        Assert.Equal(record.Id, result.Id);
+        Assert.Equal(record.VillageId, result.VillageId);
+        Assert.Equal(record.Population, result.Population);
+        Assert.Equal(record.ReferenceYear, result.ReferenceYear);
+        Assert.Equal(record.SourceId, result.SourceId);
+        Assert.Equal(record.Source.Title, result.SourceTitle);
+        Assert.Equal(record.Notes, result.Notes);
+
+        _repository.Verify(x => x.GetByIdAsync(villageId, id), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _villageRepository.VerifyNoOtherCalls();
+    }
+
 
 }
