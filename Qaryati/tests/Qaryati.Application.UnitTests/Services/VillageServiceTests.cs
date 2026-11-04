@@ -907,5 +907,90 @@ public class VillageServiceTests
         _repository.VerifyNoOtherCalls();
     }
 
+    [Fact]
+    public async Task DeleteAsync_VillageExists_ReturnsTrue()
+    {
+        int id = 1;
+
+        _repository.Setup(x => x.DeleteAsync(id)).ReturnsAsync(true);
+        _repository.Setup(x => x.SaveChangesAsync()).Returns(Task.CompletedTask);
+
+        var result = await Create().DeleteAsync(id);
+
+        Assert.True(result);
+
+        _repository.Verify(x => x.DeleteAsync(id), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_VillageNotFound_ReturnsFalse()
+    {
+        int id = 999;
+
+        _repository.Setup(x => x.DeleteAsync(id)).ReturnsAsync(false);
+
+        var result = await Create().DeleteAsync(id);
+
+        Assert.False(result);
+
+        _repository.Verify(x => x.DeleteAsync(id), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Never);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_DeleteThrows_PropagatesException()
+    {
+        int id = 1;
+
+        _repository.Setup(x => x.DeleteAsync(id)).ThrowsAsync(new InvalidOperationException("Delete failed"));
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => Create().DeleteAsync(id));
+
+        Assert.Equal("Delete failed", exception.Message);
+
+        _repository.Verify(x => x.DeleteAsync(id), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Never);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_SaveChangesThrows_PropagatesException()
+    {
+        int id = 1;
+
+        _repository.Setup(x => x.DeleteAsync(id)).ReturnsAsync(true);
+        _repository.Setup(x => x.SaveChangesAsync()).ThrowsAsync(new InvalidOperationException("Save failed"));
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => Create().DeleteAsync(id));
+
+        Assert.Equal("Save failed", exception.Message);
+
+        _repository.Verify(x => x.DeleteAsync(id), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ValidId_CallsDeleteBeforeSave()
+    {
+        int id = 1;
+        var callOrder = new List<string>();
+
+        _repository.Setup(x => x.DeleteAsync(id)).Callback(() => callOrder.Add("Delete")).ReturnsAsync(true);
+        _repository.Setup(x => x.SaveChangesAsync()).Callback(() => callOrder.Add("Save")).Returns(Task.CompletedTask);
+
+        var result = await Create().DeleteAsync(id);
+
+        Assert.True(result);
+        Assert.Equal(new[] { "Delete", "Save" }, callOrder);
+
+        _repository.Verify(x => x.DeleteAsync(id), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
 
 }
