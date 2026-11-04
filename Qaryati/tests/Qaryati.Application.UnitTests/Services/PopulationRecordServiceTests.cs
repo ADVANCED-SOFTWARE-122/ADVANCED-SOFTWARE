@@ -580,4 +580,54 @@ public class PopulationRecordServiceTests
         _villageRepository.VerifyNoOtherCalls();
     }
 
+
+    [Fact]
+    public async Task DeleteAsync_RecordDoesNotExist_ReturnsFalse()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        _repository.Setup(x => x.GetByIdAsync(villageId, id)).ReturnsAsync((PopulationRecord?)null);
+
+        var result = await Create().DeleteAsync(villageId, id);
+
+        Assert.False(result);
+
+        _repository.Verify(x => x.GetByIdAsync(villageId, id), Times.Once);
+        _repository.Verify(x => x.DeleteAsync(It.IsAny<PopulationRecord>()), Times.Never);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Never);
+        _repository.VerifyNoOtherCalls();
+        _villageRepository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_RecordExists_DeletesSuccessfully()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        var record = new PopulationRecord
+        {
+            Id = id,
+            VillageId = villageId,
+            Population = 5000,
+            ReferenceYear = 2025
+        };
+
+        _repository.Setup(x => x.GetByIdAsync(villageId, id)).ReturnsAsync(record);
+        _repository.Setup(x => x.DeleteAsync(record)).Returns(Task.CompletedTask);
+        _repository.Setup(x => x.SaveChangesAsync()).Returns(Task.CompletedTask);
+
+        var result = await Create().DeleteAsync(villageId, id);
+
+        Assert.True(result);
+
+        _repository.Verify(x => x.GetByIdAsync(villageId, id), Times.Once);
+        _repository.Verify(x => x.DeleteAsync(record), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _villageRepository.VerifyNoOtherCalls();
+    }
+
+
 }
