@@ -5,6 +5,7 @@ using Qaryati.Application.Services.Classes;
 using Qaryati.Application.Sources.Interfaces;
 using Qaryati.Application.Sources.Mappers;
 using Qaryati.Domain.Sources;
+using Qaryati.Contracts.DTO.Requests.Sources;
 
 namespace Qaryati.Application.UnitTests.Services;
 
@@ -158,5 +159,74 @@ public class InformationSourceServiceTests
         _repository.VerifyNoOtherCalls();
     }
 
+
+    [Fact]
+    public async Task CreateAsync_ValidRequest_CreatesSourceSuccessfully()
+    {
+        var request = new CreateInformationSourceRequest
+        {
+            Title = "Village History",
+            Publisher = "Local Archive",
+            Url = "https://example.com",
+            PublishedAtUtc = new DateTime(2025, 1, 1),
+            Notes = "Historical information"
+        };
+
+        InformationSource? addedSource = null;
+
+        _repository.Setup(x => x.AddAsync(It.IsAny<InformationSource>()))
+            .Callback<InformationSource>(source => addedSource = source)
+            .Returns(Task.CompletedTask);
+
+        var before = DateTime.UtcNow;
+
+        var result = await Create().CreateAsync(request);
+
+        var after = DateTime.UtcNow;
+
+        Assert.NotNull(result);
+        Assert.Equal(request.Title, result.Title);
+        Assert.Equal(request.Publisher, result.Publisher);
+        Assert.Equal(request.Url, result.Url);
+        Assert.Equal(request.PublishedAtUtc, result.PublishedAtUtc);
+        Assert.Equal(request.Notes, result.Notes);
+        Assert.InRange(result.AccessedAtUtc, before, after);
+
+        Assert.NotNull(addedSource);
+        Assert.Equal(request.Title, addedSource.Title);
+
+        _repository.Verify(x => x.AddAsync(It.IsAny<InformationSource>()), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task CreateAsync_OptionalFieldsNull_CreatesSourceSuccessfully()
+    {
+        var request = new CreateInformationSourceRequest
+        {
+            Title = "Village History",
+            Publisher = null,
+            Url = null,
+            PublishedAtUtc = null,
+            Notes = null
+        };
+
+        _repository.Setup(x => x.AddAsync(It.IsAny<InformationSource>()))
+            .Returns(Task.CompletedTask);
+
+        var result = await Create().CreateAsync(request);
+
+        Assert.NotNull(result);
+        Assert.Equal(request.Title, result.Title);
+        Assert.Null(result.Publisher);
+        Assert.Null(result.Url);
+        Assert.Null(result.PublishedAtUtc);
+        Assert.Null(result.Notes);
+
+        _repository.Verify(x => x.AddAsync(It.IsAny<InformationSource>()), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
 
 }
