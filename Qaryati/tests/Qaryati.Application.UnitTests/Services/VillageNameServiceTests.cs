@@ -476,4 +476,71 @@ public class VillageNameServiceTests
         _repository.VerifyNoOtherCalls();
     }
 
+    [Fact]
+    public async Task DeleteAsync_NameExists_ReturnsTrue()
+    {
+        int id = 1;
+
+        _repository.Setup(x => x.DeleteAsync(id)).ReturnsAsync(true);
+        _repository.Setup(x => x.SaveChangesAsync()).Returns(Task.CompletedTask);
+
+        var result = await Create().DeleteAsync(id);
+
+        Assert.True(result);
+
+        _repository.Verify(x => x.DeleteAsync(id), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_NameNotFound_ReturnsFalse()
+    {
+        int id = 999;
+
+        _repository.Setup(x => x.DeleteAsync(id)).ReturnsAsync(false);
+
+        var result = await Create().DeleteAsync(id);
+
+        Assert.False(result);
+
+        _repository.Verify(x => x.DeleteAsync(id), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Never);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_DeleteThrows_PropagatesException()
+    {
+        int id = 1;
+
+        _repository.Setup(x => x.DeleteAsync(id)).ThrowsAsync(new InvalidOperationException("Database error"));
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => Create().DeleteAsync(id));
+
+        Assert.Equal("Database error", exception.Message);
+
+        _repository.Verify(x => x.DeleteAsync(id), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Never);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_SaveChangesThrows_PropagatesException()
+    {
+        int id = 1;
+
+        _repository.Setup(x => x.DeleteAsync(id)).ReturnsAsync(true);
+        _repository.Setup(x => x.SaveChangesAsync()).ThrowsAsync(new InvalidOperationException("Save failed"));
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => Create().DeleteAsync(id));
+
+        Assert.Equal("Save failed", exception.Message);
+
+        _repository.Verify(x => x.DeleteAsync(id), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+
 }
