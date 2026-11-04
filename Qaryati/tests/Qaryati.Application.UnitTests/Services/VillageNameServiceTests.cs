@@ -5,6 +5,7 @@ using Qaryati.Application.Services.Classes;
 using Qaryati.Application.Villages.Interfaces;
 using Qaryati.Domain.Villages;
 using VillageNameType = Qaryati.Domain.Enums.VillageNameType;
+using Qaryati.Contracts.DTO.Requests.VillageNames;
 
 namespace Qaryati.Application.UnitTests.Services;
 
@@ -174,5 +175,123 @@ public class VillageNameServiceTests
         _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
         _repository.VerifyNoOtherCalls();
     }
+
+    [Fact]
+    public async Task CreateAsync_ValidRequest_ReturnsCreatedName()
+    {
+        int villageId = 10;
+
+        var request = new CreateVillageNameRequest
+        {
+            Name = "Nablus",
+            Language = "English",
+            Type = (Qaryati.Contracts.Enums.Villages.VillageNameType)1,
+            SourceId = 2
+        };
+
+        VillageName? addedEntity = null;
+
+        _repository.Setup(x => x.AddAsync(It.IsAny<VillageName>())).Callback<VillageName>(x => addedEntity = x).Returns(Task.CompletedTask);
+        _repository.Setup(x => x.SaveChangesAsync()).Returns(Task.CompletedTask);
+
+        var result = await Create().CreateAsync(villageId, request);
+
+        Assert.NotNull(addedEntity);
+        Assert.Equal(villageId, result.VillageId);
+        Assert.Equal(request.Name, result.Name);
+        Assert.Equal(request.Language, result.Language);
+        Assert.Equal(request.Type, result.Type);
+        Assert.Equal(request.SourceId, result.SourceId);
+        Assert.Equal(addedEntity.Id, result.Id);
+
+        _repository.Verify(x => x.AddAsync(It.IsAny<VillageName>()), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task CreateAsync_ValidRequest_CallsAddAndSaveChanges()
+    {
+        int villageId = 10;
+
+        var request = new CreateVillageNameRequest
+        {
+            Name = "Nablus",
+            Language = "English",
+            Type = (Qaryati.Contracts.Enums.Villages.VillageNameType)1,
+            SourceId = 2
+        };
+
+        var callOrder = new List<string>();
+
+        _repository.Setup(x => x.AddAsync(It.IsAny<VillageName>())).Callback<VillageName>(x => callOrder.Add("Add")).Returns(Task.CompletedTask);
+        _repository.Setup(x => x.SaveChangesAsync()).Callback(() => callOrder.Add("Save")).Returns(Task.CompletedTask);
+
+        await Create().CreateAsync(villageId, request);
+
+        Assert.Equal(new[] { "Add", "Save" }, callOrder);
+
+        _repository.Verify(x => x.AddAsync(It.Is<VillageName>(n => n.VillageId == villageId && n.Name == request.Name && n.Language == request.Language && (int)n.Type == (int)request.Type && n.SourceId == request.SourceId)), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task CreateAsync_NullSourceId_CreatesNameSuccessfully()
+    {
+        int villageId = 10;
+
+        var request = new CreateVillageNameRequest
+        {
+            Name = "نابلس",
+            Language = "Arabic",
+            Type = (Qaryati.Contracts.Enums.Villages.VillageNameType)0,
+            SourceId = null
+        };
+
+        VillageName? addedEntity = null;
+
+        _repository.Setup(x => x.AddAsync(It.IsAny<VillageName>())).Callback<VillageName>(x => addedEntity = x).Returns(Task.CompletedTask);
+        _repository.Setup(x => x.SaveChangesAsync()).Returns(Task.CompletedTask);
+
+        var result = await Create().CreateAsync(villageId, request);
+
+        Assert.NotNull(addedEntity);
+        Assert.Null(addedEntity.SourceId);
+        Assert.Null(result.SourceId);
+        Assert.Equal(villageId, result.VillageId);
+        Assert.Equal(request.Name, result.Name);
+        Assert.Equal(request.Language, result.Language);
+        Assert.Equal(request.Type, result.Type);
+
+        _repository.Verify(x => x.AddAsync(It.IsAny<VillageName>()), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task CreateAsync_RepositoryThrows_PropagatesException()
+    {
+        int villageId = 10;
+
+        var request = new CreateVillageNameRequest
+        {
+            Name = "Nablus",
+            Language = "English",
+            Type = (Qaryati.Contracts.Enums.Villages.VillageNameType)1,
+            SourceId = 2
+        };
+
+        _repository.Setup(x => x.AddAsync(It.IsAny<VillageName>())).ThrowsAsync(new InvalidOperationException("Database error"));
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => Create().CreateAsync(villageId, request));
+
+        Assert.Equal("Database error", exception.Message);
+
+        _repository.Verify(x => x.AddAsync(It.IsAny<VillageName>()), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Never);
+        _repository.VerifyNoOtherCalls();
+    }
+
 
 }
