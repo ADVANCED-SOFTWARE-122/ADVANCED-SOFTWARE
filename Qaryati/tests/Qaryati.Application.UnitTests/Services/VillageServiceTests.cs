@@ -238,4 +238,70 @@ public class VillageServiceTests
         _repository.VerifyNoOtherCalls();
     }
 
+    [Fact]
+    public async Task GetByIdAsync_VillageExists_ReturnsVillage()
+    {
+        int id = 1;
+
+        var createdAt = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var updatedAt = new DateTime(2025, 2, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        var village = new Village
+        {
+            Id = id,
+            Name = "Nablus",
+            Slug = "nablus",
+            Governorate = "Nablus",
+            Description = "A village in Palestine",
+            CreatedAtUtc = createdAt,
+            UpdatedAtUtc = updatedAt
+        };
+
+        _repository.Setup(x => x.GetByIdAsync(id)).ReturnsAsync(village);
+
+        var result = await Create().GetByIdAsync(id);
+
+        Assert.NotNull(result);
+        Assert.Equal(village.Id, result.Id);
+        Assert.Equal(village.Name, result.Name);
+        Assert.Equal(village.Slug, result.Slug);
+        Assert.Equal(village.Governorate, result.Governorate);
+        Assert.Equal(village.Description, result.Description);
+        Assert.Equal(village.CreatedAtUtc, result.CreatedAtUtc);
+        Assert.Equal(village.UpdatedAtUtc, result.UpdatedAtUtc);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_VillageNotFound_ReturnsNull()
+    {
+        int id = 999;
+
+        _repository.Setup(x => x.GetByIdAsync(id)).ReturnsAsync((Village?)null);
+
+        var result = await Create().GetByIdAsync(id);
+
+        Assert.Null(result);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_RepositoryThrows_PropagatesException()
+    {
+        int id = 1;
+
+        _repository.Setup(x => x.GetByIdAsync(id)).ThrowsAsync(new InvalidOperationException("Database error"));
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => Create().GetByIdAsync(id));
+
+        Assert.Equal("Database error", exception.Message);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
 }
