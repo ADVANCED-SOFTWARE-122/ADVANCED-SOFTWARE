@@ -106,5 +106,71 @@ public class AuthServiceTests
         _token.Verify(x => x.Generate(userId, request.Email, roles), Times.Once);
     }
 
+
+    [Fact]
+    public async Task AssignRoleAsync_InvalidRole_ThrowsException()
+    {
+        var userId = Guid.NewGuid();
+        var role = "InvalidRole";
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(
+            () => Create().AssignRoleAsync(userId, role)
+        );
+
+        Assert.Equal("Invalid role 'InvalidRole'.", exception.Message);
+
+        _identity.VerifyNoOtherCalls();
+        _token.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task AssignRoleAsync_ValidRole_AssignsSuccessfully()
+    {
+        var userId = Guid.NewGuid();
+        var role = Role.Admin.ToString();
+
+        _identity.Setup(x => x.AssignRoleAsync(userId, role))
+            .ReturnsAsync((true, Enumerable.Empty<string>()));
+
+        await Create().AssignRoleAsync(userId, role);
+
+        _identity.Verify(x => x.AssignRoleAsync(userId, role), Times.Once);
+        _token.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task AssignRoleAsync_Failed_ThrowsException()
+    {
+        var userId = Guid.NewGuid();
+        var role = Role.Admin.ToString();
+
+        _identity.Setup(x => x.AssignRoleAsync(userId, role))
+            .ReturnsAsync((false, new[] { "User not found" }.AsEnumerable()));
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Create().AssignRoleAsync(userId, role)
+        );
+
+        Assert.Equal("User not found", exception.Message);
+
+        _identity.Verify(x => x.AssignRoleAsync(userId, role), Times.Once);
+        _token.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task AssignRoleAsync_LowercaseRole_AssignsSuccessfully()
+    {
+        var userId = Guid.NewGuid();
+        var role = Role.Admin.ToString().ToLowerInvariant();
+        var expectedRole = Role.Admin.ToString();
+
+        _identity.Setup(x => x.AssignRoleAsync(userId, expectedRole))
+            .ReturnsAsync((true, Enumerable.Empty<string>()));
+
+        await Create().AssignRoleAsync(userId, role);
+
+        _identity.Verify(x => x.AssignRoleAsync(userId, expectedRole), Times.Once);
+        _token.VerifyNoOtherCalls();
+    }
 }
 
