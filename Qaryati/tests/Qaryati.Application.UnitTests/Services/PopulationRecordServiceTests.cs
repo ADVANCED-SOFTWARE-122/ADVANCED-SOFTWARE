@@ -10,6 +10,7 @@ using Qaryati.Domain.Villages;
 using Qaryati.Domain.Sources;
 using Qaryati.Contracts.DTO.Requests.Population;
 
+
 namespace Qaryati.Application.UnitTests.Services;
 
 public class PopulationRecordServiceTests
@@ -383,6 +384,200 @@ public class PopulationRecordServiceTests
         _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
         _repository.Verify(x => x.GetByIdAsync(villageId, 11), Times.Once);
         _repository.VerifyNoOtherCalls();
+    }
+
+
+    [Fact]
+    public async Task UpdateAsync_RecordDoesNotExist_ReturnsNull()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        var request = new UpdatePopulationRecordRequest
+        {
+            Population = 6000,
+            ReferenceYear = 2025
+        };
+
+        _repository.Setup(x => x.GetByIdAsync(villageId, id)).ReturnsAsync((PopulationRecord?)null);
+
+        var result = await Create().UpdateAsync(villageId, id, request);
+
+        Assert.Null(result);
+
+        _repository.Verify(x => x.GetByIdAsync(villageId, id), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _villageRepository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task UpdateAsync_RecordAlreadyExists_ThrowsException()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        var record = new PopulationRecord
+        {
+            Id = id,
+            VillageId = villageId,
+            Population = 4000,
+            ReferenceYear = 2020
+        };
+
+        var request = new UpdatePopulationRecordRequest
+        {
+            Population = 6000,
+            ReferenceYear = 2025
+        };
+
+        _repository.Setup(x => x.GetByIdAsync(villageId, id)).ReturnsAsync(record);
+        _repository.Setup(x => x.ExistsForVillageAndYearAsync(villageId, request.ReferenceYear, id)).ReturnsAsync(true);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => Create().UpdateAsync(villageId, id, request));
+
+        Assert.Equal("A population record already exists for this village and year.", exception.Message);
+        Assert.Equal(4000, record.Population);
+        Assert.Equal(2020, record.ReferenceYear);
+
+        _repository.Verify(x => x.GetByIdAsync(villageId, id), Times.Once);
+        _repository.Verify(x => x.ExistsForVillageAndYearAsync(villageId, request.ReferenceYear, id), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _villageRepository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task UpdateAsync_SourceDoesNotExist_ThrowsException()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        var record = new PopulationRecord
+        {
+            Id = id,
+            VillageId = villageId,
+            Population = 4000,
+            ReferenceYear = 2020
+        };
+
+        var request = new UpdatePopulationRecordRequest
+        {
+            Population = 6000,
+            ReferenceYear = 2025,
+            SourceId = 3
+        };
+
+        _repository.Setup(x => x.GetByIdAsync(villageId, id)).ReturnsAsync(record);
+        _repository.Setup(x => x.ExistsForVillageAndYearAsync(villageId, request.ReferenceYear, id)).ReturnsAsync(false);
+        _repository.Setup(x => x.SourceExistsAsync(3)).ReturnsAsync(false);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => Create().UpdateAsync(villageId, id, request));
+
+        Assert.Equal("The specified source does not exist.", exception.Message);
+        Assert.Equal(4000, record.Population);
+        Assert.Equal(2020, record.ReferenceYear);
+
+        _repository.Verify(x => x.GetByIdAsync(villageId, id), Times.Once);
+        _repository.Verify(x => x.ExistsForVillageAndYearAsync(villageId, request.ReferenceYear, id), Times.Once);
+        _repository.Verify(x => x.SourceExistsAsync(3), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _villageRepository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ValidRequest_UpdatesSuccessfully()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        var record = new PopulationRecord
+        {
+            Id = id,
+            VillageId = villageId,
+            Population = 4000,
+            ReferenceYear = 2020,
+            SourceId = 1,
+            Notes = "Old population"
+        };
+
+        var request = new UpdatePopulationRecordRequest
+        {
+            Population = 6000,
+            ReferenceYear = 2025,
+            SourceId = 3,
+            Notes = "Updated census"
+        };
+
+        _repository.Setup(x => x.GetByIdAsync(villageId, id)).ReturnsAsync(record);
+        _repository.Setup(x => x.ExistsForVillageAndYearAsync(villageId, request.ReferenceYear, id)).ReturnsAsync(false);
+        _repository.Setup(x => x.SourceExistsAsync(3)).ReturnsAsync(true);
+
+        var result = await Create().UpdateAsync(villageId, id, request);
+
+        Assert.NotNull(result);
+        Assert.Equal(id, result.Id);
+        Assert.Equal(villageId, result.VillageId);
+        Assert.Equal(request.Population, result.Population);
+        Assert.Equal(request.ReferenceYear, result.ReferenceYear);
+        Assert.Equal(request.SourceId, result.SourceId);
+        Assert.Equal(request.Notes, result.Notes);
+
+        Assert.Equal(request.Population, record.Population);
+        Assert.Equal(request.ReferenceYear, record.ReferenceYear);
+        Assert.Equal(request.SourceId, record.SourceId);
+        Assert.Equal(request.Notes, record.Notes);
+
+        _repository.Verify(x => x.GetByIdAsync(villageId, id), Times.Exactly(2));
+        _repository.Verify(x => x.ExistsForVillageAndYearAsync(villageId, request.ReferenceYear, id), Times.Once);
+        _repository.Verify(x => x.SourceExistsAsync(3), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _villageRepository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task UpdateAsync_NoSource_UpdatesSuccessfully()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        var record = new PopulationRecord
+        {
+            Id = id,
+            VillageId = villageId,
+            Population = 4000,
+            ReferenceYear = 2020,
+            SourceId = 3,
+            Notes = "Old population"
+        };
+
+        var request = new UpdatePopulationRecordRequest
+        {
+            Population = 5000,
+            ReferenceYear = 2025,
+            SourceId = null,
+            Notes = null
+        };
+
+        _repository.Setup(x => x.GetByIdAsync(villageId, id)).ReturnsAsync(record);
+        _repository.Setup(x => x.ExistsForVillageAndYearAsync(villageId, request.ReferenceYear, id)).ReturnsAsync(false);
+
+        var result = await Create().UpdateAsync(villageId, id, request);
+
+        Assert.NotNull(result);
+        Assert.Equal(request.Population, result.Population);
+        Assert.Equal(request.ReferenceYear, result.ReferenceYear);
+        Assert.Null(result.SourceId);
+        Assert.Null(result.Notes);
+
+        Assert.Null(record.SourceId);
+        Assert.Null(record.Notes);
+
+        _repository.Verify(x => x.GetByIdAsync(villageId, id), Times.Exactly(2));
+        _repository.Verify(x => x.ExistsForVillageAndYearAsync(villageId, request.ReferenceYear, id), Times.Once);
+        _repository.Verify(x => x.SourceExistsAsync(It.IsAny<int>()), Times.Never);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _villageRepository.VerifyNoOtherCalls();
     }
 
 }
