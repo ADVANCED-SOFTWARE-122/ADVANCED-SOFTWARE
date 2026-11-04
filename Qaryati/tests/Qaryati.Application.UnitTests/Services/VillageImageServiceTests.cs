@@ -537,4 +537,148 @@ public class VillageImageServiceTests
         _storage.VerifyNoOtherCalls();
     }
 
+    [Fact]
+    public async Task DeleteAsync_ImageDoesNotExist_ReturnsFalse()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        _repository.Setup(x => x.GetByIdAsync(id)).ReturnsAsync((VillageImage?)null);
+
+        var result = await Create().DeleteAsync(villageId, id);
+
+        Assert.False(result);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.Verify(x => x.DeleteAsync(It.IsAny<int>()), Times.Never);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Never);
+        _repository.VerifyNoOtherCalls();
+        _storage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ImageBelongsToDifferentVillage_ReturnsFalse()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        var image = new VillageImage
+        {
+            Id = id,
+            VillageId = 3,
+            Title = "Village View",
+            FileName = "village.jpg",
+            ContentType = "image/jpeg",
+            FileSize = 2048
+        };
+
+        _repository.Setup(x => x.GetByIdAsync(id)).ReturnsAsync(image);
+
+        var result = await Create().DeleteAsync(villageId, id);
+
+        Assert.False(result);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.Verify(x => x.DeleteAsync(It.IsAny<int>()), Times.Never);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Never);
+        _repository.VerifyNoOtherCalls();
+        _storage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_RepositoryDeleteFails_ReturnsFalse()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        var image = new VillageImage
+        {
+            Id = id,
+            VillageId = villageId,
+            Title = "Village View",
+            FileName = "village.jpg",
+            ContentType = "image/jpeg",
+            FileSize = 2048
+        };
+
+        _repository.Setup(x => x.GetByIdAsync(id)).ReturnsAsync(image);
+        _repository.Setup(x => x.DeleteAsync(id)).ReturnsAsync(false);
+
+        var result = await Create().DeleteAsync(villageId, id);
+
+        Assert.False(result);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.Verify(x => x.DeleteAsync(id), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Never);
+        _repository.VerifyNoOtherCalls();
+        _storage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ImageExists_DeletesSuccessfully()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        var image = new VillageImage
+        {
+            Id = id,
+            VillageId = villageId,
+            Title = "Village View",
+            FileName = "village.jpg",
+            ContentType = "image/jpeg",
+            FileSize = 2048
+        };
+
+        _repository.Setup(x => x.GetByIdAsync(id)).ReturnsAsync(image);
+        _repository.Setup(x => x.DeleteAsync(id)).ReturnsAsync(true);
+        _repository.Setup(x => x.SaveChangesAsync()).Returns(Task.CompletedTask);
+        _storage.Setup(x => x.DeleteAsync(image.FileName)).Returns(Task.CompletedTask);
+
+        var result = await Create().DeleteAsync(villageId, id);
+
+        Assert.True(result);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.Verify(x => x.DeleteAsync(id), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _storage.Verify(x => x.DeleteAsync(image.FileName), Times.Once);
+        _storage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_StorageDeleteFails_ThrowsException()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        var image = new VillageImage
+        {
+            Id = id,
+            VillageId = villageId,
+            Title = "Village View",
+            FileName = "village.jpg",
+            ContentType = "image/jpeg",
+            FileSize = 2048
+        };
+
+        _repository.Setup(x => x.GetByIdAsync(id)).ReturnsAsync(image);
+        _repository.Setup(x => x.DeleteAsync(id)).ReturnsAsync(true);
+        _repository.Setup(x => x.SaveChangesAsync()).Returns(Task.CompletedTask);
+        _storage.Setup(x => x.DeleteAsync(image.FileName)).ThrowsAsync(new Exception("Storage error"));
+
+        var exception = await Assert.ThrowsAsync<Exception>(() => Create().DeleteAsync(villageId, id));
+
+        Assert.Equal("Storage error", exception.Message);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.Verify(x => x.DeleteAsync(id), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _storage.Verify(x => x.DeleteAsync(image.FileName), Times.Once);
+        _storage.VerifyNoOtherCalls();
+    }
+
 }
