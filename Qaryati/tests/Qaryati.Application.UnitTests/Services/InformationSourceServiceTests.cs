@@ -107,4 +107,56 @@ public class InformationSourceServiceTests
         _repository.Verify(x => x.GetAllAsync(), Times.Once);
     }
 
+
+    [Fact]
+    public async Task GetByIdAsync_SourceDoesNotExist_ReturnsNull()
+    {
+        int id = 1;
+
+        _repository.Setup(x => x.GetByIdAsync(id))
+            .ReturnsAsync((InformationSource?)null);
+
+        var result = await Create().GetByIdAsync(id);
+
+        Assert.Null(result);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_SourceExists_ReturnsSource()
+    {
+        int id = 1;
+
+        var source = new InformationSource
+        {
+            Id = id,
+            Title = "Village History",
+            Publisher = "Local Archive",
+            Url = "https://example.com",
+            PublishedAtUtc = new DateTime(2025, 1, 1),
+            AccessedAtUtc = new DateTime(2025, 1, 2),
+            Notes = "Historical information"
+        };
+
+        _repository.Setup(x => x.GetByIdAsync(id))
+            .ReturnsAsync(source);
+
+        var result = await Create().GetByIdAsync(id);
+
+        Assert.NotNull(result);
+        Assert.Equal(source.Id, result.Id);
+        Assert.Equal(source.Title, result.Title);
+        Assert.Equal(source.Publisher, result.Publisher);
+        Assert.Equal(source.Url, result.Url);
+        Assert.Equal(source.PublishedAtUtc, result.PublishedAtUtc);
+        Assert.Equal(source.AccessedAtUtc, result.AccessedAtUtc);
+        Assert.Equal(source.Notes, result.Notes);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+
 }
