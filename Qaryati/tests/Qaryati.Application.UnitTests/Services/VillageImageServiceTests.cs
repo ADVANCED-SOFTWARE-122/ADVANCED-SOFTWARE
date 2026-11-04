@@ -4,6 +4,7 @@ using Xunit;
 using Qaryati.Application.Services.Classes;
 using Qaryati.Application.Villages.Interfaces;
 using Qaryati.Domain.Villages;
+using Microsoft.AspNetCore.Http;
 
 namespace Qaryati.Application.UnitTests.Services;
 
@@ -11,6 +12,18 @@ public class VillageImageServiceTests
 {
     private readonly Mock<IVillageImageRepository> _repository = new();
     private readonly Mock<IVillageImageStorage> _storage = new();
+
+    private Mock<IFormFile> CreateFile(string fileName = "village.jpg", string contentType = "image/jpeg", long length = 2048)
+    {
+        var file = new Mock<IFormFile>();
+
+        file.Setup(x => x.FileName).Returns(fileName);
+        file.Setup(x => x.ContentType).Returns(contentType);
+        file.Setup(x => x.Length).Returns(length);
+        file.Setup(x => x.OpenReadStream()).Returns(() => new MemoryStream(new byte[10]));
+
+        return file;
+    }
 
     private VillageImageService Create()
     {
@@ -203,6 +216,217 @@ public class VillageImageServiceTests
 
         _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
         _repository.VerifyNoOtherCalls();
+        _storage.VerifyNoOtherCalls();
+    }
+
+
+    [Fact]
+    public async Task UploadAsync_VillageDoesNotExist_ReturnsNull()
+    {
+        int villageId = 1;
+        var file = CreateFile();
+
+        _repository.Setup(x => x.VillageExistsAsync(villageId)).ReturnsAsync(false);
+
+        var result = await Create().UploadAsync(villageId, file.Object, "Village View", "Description");
+
+        Assert.Null(result);
+
+        _repository.Verify(x => x.VillageExistsAsync(villageId), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _storage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task UploadAsync_ValidFile_UploadsSuccessfully()
+    {
+        int villageId = 1;
+        var file = CreateFile();
+
+        _repository.Setup(x => x.VillageExistsAsync(villageId)).ReturnsAsync(true);
+        _storage.Setup(x => x.SaveAsync(It.IsAny<Stream>(), ".jpg")).ReturnsAsync("saved-village.jpg");
+        _repository.Setup(x => x.AddAsync(It.IsAny<VillageImage>())).Callback<VillageImage>(image => image.Id = 10).Returns(Task.CompletedTask);
+        _repository.Setup(x => x.SaveChangesAsync()).Returns(Task.CompletedTask);
+
+        var result = await Create().UploadAsync(villageId, file.Object, "  Village View  ", "  Beautiful village  ");
+
+        Assert.NotNull(result);
+        Assert.Equal(10, result.Id);
+        Assert.Equal(villageId, result.VillageId);
+        Assert.Equal("Village View", result.Title);
+        Assert.Equal("Beautiful village", result.Description);
+        Assert.Equal("image/jpeg", result.ContentType);
+        Assert.Equal(2048, result.FileSize);
+
+        _repository.Verify(x => x.VillageExistsAsync(villageId), Times.Once);
+        _repository.Verify(x => x.AddAsync(It.Is<VillageImage>(i => i.Id == 10 && i.VillageId == villageId && i.Title == "Village View" && i.Description == "Beautiful village" && i.FileName == "saved-village.jpg" && i.ContentType == "image/jpeg" && i.FileSize == 2048)), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _storage.Verify(x => x.SaveAsync(It.IsAny<Stream>(), ".jpg"), Times.Once);
+        _storage.Verify(x => x.DeleteAsync(It.IsAny<string>()), Times.Never);
+        _storage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task UploadAsync_NullDescription_UploadsSuccessfully()
+    {
+        int villageId = 1;
+        var file = CreateFile("village.png", "image/png");
+
+        _repository.Setup(x => x.VillageExistsAsync(villageId)).ReturnsAsync(true);
+        _storage.Setup(x => x.SaveAsync(It.IsAny<Stream>(), ".png")).ReturnsAsync("saved-village.png");
+        _repository.Setup(x => x.AddAsync(It.IsAny<VillageImage>())).Callback<VillageImage>(image => image.Id = 11).Returns(Task.CompletedTask);
+        _repository.Setup(x => x.SaveChangesAsync()).Returns(Task.CompletedTask);
+
+        var result = await Create().UploadAsync(villageId, file.Object, "Village View", null);
+
+        Assert.NotNull(result);
+        Assert.Equal(11, result.Id);
+        Assert.Null(result.Description);
+
+        _repository.Verify(x => x.VillageExistsAsync(villageId), Times.Once);
+        _repository.Verify(x => x.AddAsync(It.Is<VillageImage>(i => i.Description == null && i.FileName == "saved-village.png")), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _storage.Verify(x => x.SaveAsync(It.IsAny<Stream>(), ".png"), Times.Once);
+        _storage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task UploadAsync_NullFile_ThrowsException()
+    {
+        int villageId = 1;
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => Create().UploadAsync(villageId, null!, "Village View", null));
+
+        Assert.Equal("Image file is required.", exception.Message);
+
+        _repository.VerifyNoOtherCalls();
+        _storage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task UploadAsync_EmptyFile_ThrowsException()
+    {
+        int villageId = 1;
+        var file = CreateFile(length: 0);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => Create().UploadAsync(villageId, file.Object, "Village View", null));
+
+        Assert.Equal("Image file is required.", exception.Message);
+
+        _repository.VerifyNoOtherCalls();
+        _storage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task UploadAsync_FileTooLarge_ThrowsException()
+    {
+        int villageId = 1;
+        var file = CreateFile(length: 5 * 1024 * 1024 + 1);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => Create().UploadAsync(villageId, file.Object, "Village View", null));
+
+        Assert.Equal("Image size must not exceed 5 MB.", exception.Message);
+
+        _repository.VerifyNoOtherCalls();
+        _storage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task UploadAsync_InvalidExtension_ThrowsException()
+    {
+        int villageId = 1;
+        var file = CreateFile("document.pdf", "application/pdf");
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => Create().UploadAsync(villageId, file.Object, "Village View", null));
+
+        Assert.Equal("Only JPG, PNG and WEBP images are allowed.", exception.Message);
+
+        _repository.VerifyNoOtherCalls();
+        _storage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task UploadAsync_InvalidContentType_ThrowsException()
+    {
+        int villageId = 1;
+        var file = CreateFile("village.jpg", "image/png");
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => Create().UploadAsync(villageId, file.Object, "Village View", null));
+
+        Assert.Equal("Invalid image content type.", exception.Message);
+
+        _repository.VerifyNoOtherCalls();
+        _storage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task UploadAsync_InvalidTitle_ThrowsException()
+    {
+        int villageId = 1;
+        var file = CreateFile();
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => Create().UploadAsync(villageId, file.Object, "   ", null));
+
+        Assert.Equal("Image title is required.", exception.Message);
+
+        _repository.VerifyNoOtherCalls();
+        _storage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task UploadAsync_TitleTooLong_ThrowsException()
+    {
+        int villageId = 1;
+        var file = CreateFile();
+        string title = new string('A', 301);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => Create().UploadAsync(villageId, file.Object, title, null));
+
+        Assert.Equal("Image title must not exceed 300 characters.", exception.Message);
+
+        _repository.VerifyNoOtherCalls();
+        _storage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task UploadAsync_DescriptionTooLong_ThrowsException()
+    {
+        int villageId = 1;
+        var file = CreateFile();
+        string description = new string('A', 2001);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => Create().UploadAsync(villageId, file.Object, "Village View", description));
+
+        Assert.Equal("Image description must not exceed 2000 characters.", exception.Message);
+
+        _repository.VerifyNoOtherCalls();
+        _storage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task UploadAsync_SaveFails_DeletesUploadedFile()
+    {
+        int villageId = 1;
+        var file = CreateFile();
+
+        _repository.Setup(x => x.VillageExistsAsync(villageId)).ReturnsAsync(true);
+        _storage.Setup(x => x.SaveAsync(It.IsAny<Stream>(), ".jpg")).ReturnsAsync("saved-village.jpg");
+        _repository.Setup(x => x.AddAsync(It.IsAny<VillageImage>())).Returns(Task.CompletedTask);
+        _repository.Setup(x => x.SaveChangesAsync()).ThrowsAsync(new Exception("Database error"));
+        _storage.Setup(x => x.DeleteAsync("saved-village.jpg")).Returns(Task.CompletedTask);
+
+        var exception = await Assert.ThrowsAsync<Exception>(() => Create().UploadAsync(villageId, file.Object, "Village View", null));
+
+        Assert.Equal("Database error", exception.Message);
+
+        _repository.Verify(x => x.VillageExistsAsync(villageId), Times.Once);
+        _repository.Verify(x => x.AddAsync(It.IsAny<VillageImage>()), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _storage.Verify(x => x.SaveAsync(It.IsAny<Stream>(), ".jpg"), Times.Once);
+        _storage.Verify(x => x.DeleteAsync("saved-village.jpg"), Times.Once);
         _storage.VerifyNoOtherCalls();
     }
 
