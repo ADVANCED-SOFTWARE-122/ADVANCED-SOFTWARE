@@ -304,4 +304,223 @@ public class VillageServiceTests
         _repository.VerifyNoOtherCalls();
     }
 
+
+    [Fact]
+    public async Task CreateAsync_ValidRequest_ReturnsCreatedVillage()
+    {
+        var request = new CreateVillageRequest
+        {
+            Name = "Nablus",
+            Slug = "nablus",
+            Governorate = "Nablus",
+            Description = "A village in Palestine"
+        };
+
+        Village? addedVillage = null;
+
+        _repository.Setup(x => x.SlugExistsAsync(request.Slug)).ReturnsAsync(false);
+        _repository.Setup(x => x.AddAsync(It.IsAny<Village>())).Callback<Village>(x => addedVillage = x).Returns(Task.CompletedTask);
+        _repository.Setup(x => x.SaveChangesAsync()).Returns(Task.CompletedTask);
+
+        var result = await Create().CreateAsync(request);
+
+        Assert.NotNull(addedVillage);
+        Assert.Equal(request.Name, result.Name);
+        Assert.Equal(request.Slug, result.Slug);
+        Assert.Equal(request.Governorate, result.Governorate);
+        Assert.Equal(request.Description, result.Description);
+        Assert.Equal(addedVillage.Id, result.Id);
+        Assert.Equal(addedVillage.CreatedAtUtc, result.CreatedAtUtc);
+        Assert.Equal(addedVillage.UpdatedAtUtc, result.UpdatedAtUtc);
+
+        _repository.Verify(x => x.SlugExistsAsync(request.Slug), Times.Once);
+        _repository.Verify(x => x.AddAsync(It.Is<Village>(v => v.Name == request.Name && v.Slug == request.Slug && v.Governorate == request.Governorate && v.Description == request.Description)), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task CreateAsync_SlugAlreadyExists_ThrowsException()
+    {
+        var request = new CreateVillageRequest
+        {
+            Name = "Nablus",
+            Slug = "nablus",
+            Governorate = "Nablus"
+        };
+
+        _repository.Setup(x => x.SlugExistsAsync(request.Slug)).ReturnsAsync(true);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => Create().CreateAsync(request));
+
+        Assert.Equal("A village with slug 'nablus' already exists.", exception.Message);
+
+        _repository.Verify(x => x.SlugExistsAsync(request.Slug), Times.Once);
+        _repository.Verify(x => x.AddAsync(It.IsAny<Village>()), Times.Never);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Never);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task CreateAsync_NullDescription_CreatesSuccessfully()
+    {
+        var request = new CreateVillageRequest
+        {
+            Name = "Asira",
+            Slug = "asira",
+            Governorate = "Nablus",
+            Description = null
+        };
+
+        Village? addedVillage = null;
+
+        _repository.Setup(x => x.SlugExistsAsync(request.Slug)).ReturnsAsync(false);
+        _repository.Setup(x => x.AddAsync(It.IsAny<Village>())).Callback<Village>(x => addedVillage = x).Returns(Task.CompletedTask);
+        _repository.Setup(x => x.SaveChangesAsync()).Returns(Task.CompletedTask);
+
+        var result = await Create().CreateAsync(request);
+
+        Assert.NotNull(addedVillage);
+        Assert.Null(addedVillage.Description);
+        Assert.Null(result.Description);
+        Assert.Equal(request.Name, result.Name);
+        Assert.Equal(request.Slug, result.Slug);
+        Assert.Equal(request.Governorate, result.Governorate);
+
+        _repository.Verify(x => x.SlugExistsAsync(request.Slug), Times.Once);
+        _repository.Verify(x => x.AddAsync(It.IsAny<Village>()), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task CreateAsync_ValidRequest_SetsTimestampsCorrectly()
+    {
+        var request = new CreateVillageRequest
+        {
+            Name = "Nablus",
+            Slug = "nablus",
+            Governorate = "Nablus"
+        };
+
+        Village? addedVillage = null;
+        var before = DateTime.UtcNow;
+
+        _repository.Setup(x => x.SlugExistsAsync(request.Slug)).ReturnsAsync(false);
+        _repository.Setup(x => x.AddAsync(It.IsAny<Village>())).Callback<Village>(x => addedVillage = x).Returns(Task.CompletedTask);
+        _repository.Setup(x => x.SaveChangesAsync()).Returns(Task.CompletedTask);
+
+        var result = await Create().CreateAsync(request);
+
+        var after = DateTime.UtcNow;
+
+        Assert.NotNull(addedVillage);
+        Assert.InRange(result.CreatedAtUtc, before, after);
+        Assert.Equal(result.CreatedAtUtc, result.UpdatedAtUtc);
+        Assert.Equal(DateTimeKind.Utc, result.CreatedAtUtc.Kind);
+        Assert.Equal(addedVillage.CreatedAtUtc, result.CreatedAtUtc);
+        Assert.Equal(addedVillage.UpdatedAtUtc, result.UpdatedAtUtc);
+
+        _repository.Verify(x => x.SlugExistsAsync(request.Slug), Times.Once);
+        _repository.Verify(x => x.AddAsync(It.IsAny<Village>()), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task CreateAsync_ValidRequest_CallsAddAndSaveInOrder()
+    {
+        var request = new CreateVillageRequest
+        {
+            Name = "Nablus",
+            Slug = "nablus",
+            Governorate = "Nablus"
+        };
+
+        var callOrder = new List<string>();
+
+        _repository.Setup(x => x.SlugExistsAsync(request.Slug)).Callback(() => callOrder.Add("SlugCheck")).ReturnsAsync(false);
+        _repository.Setup(x => x.AddAsync(It.IsAny<Village>())).Callback(() => callOrder.Add("Add")).Returns(Task.CompletedTask);
+        _repository.Setup(x => x.SaveChangesAsync()).Callback(() => callOrder.Add("Save")).Returns(Task.CompletedTask);
+
+        await Create().CreateAsync(request);
+
+        Assert.Equal(new[] { "SlugCheck", "Add", "Save" }, callOrder);
+
+        _repository.Verify(x => x.SlugExistsAsync(request.Slug), Times.Once);
+        _repository.Verify(x => x.AddAsync(It.IsAny<Village>()), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task CreateAsync_AddThrows_PropagatesException()
+    {
+        var request = new CreateVillageRequest
+        {
+            Name = "Nablus",
+            Slug = "nablus",
+            Governorate = "Nablus"
+        };
+
+        _repository.Setup(x => x.SlugExistsAsync(request.Slug)).ReturnsAsync(false);
+        _repository.Setup(x => x.AddAsync(It.IsAny<Village>())).ThrowsAsync(new InvalidOperationException("Add failed"));
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => Create().CreateAsync(request));
+
+        Assert.Equal("Add failed", exception.Message);
+
+        _repository.Verify(x => x.SlugExistsAsync(request.Slug), Times.Once);
+        _repository.Verify(x => x.AddAsync(It.IsAny<Village>()), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Never);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task CreateAsync_SaveChangesThrows_PropagatesException()
+    {
+        var request = new CreateVillageRequest
+        {
+            Name = "Nablus",
+            Slug = "nablus",
+            Governorate = "Nablus"
+        };
+
+        _repository.Setup(x => x.SlugExistsAsync(request.Slug)).ReturnsAsync(false);
+        _repository.Setup(x => x.AddAsync(It.IsAny<Village>())).Returns(Task.CompletedTask);
+        _repository.Setup(x => x.SaveChangesAsync()).ThrowsAsync(new InvalidOperationException("Save failed"));
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => Create().CreateAsync(request));
+
+        Assert.Equal("Save failed", exception.Message);
+
+        _repository.Verify(x => x.SlugExistsAsync(request.Slug), Times.Once);
+        _repository.Verify(x => x.AddAsync(It.IsAny<Village>()), Times.Once);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task CreateAsync_SlugCheckThrows_PropagatesException()
+    {
+        var request = new CreateVillageRequest
+        {
+            Name = "Nablus",
+            Slug = "nablus",
+            Governorate = "Nablus"
+        };
+
+        _repository.Setup(x => x.SlugExistsAsync(request.Slug)).ThrowsAsync(new InvalidOperationException("Slug check failed"));
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => Create().CreateAsync(request));
+
+        Assert.Equal("Slug check failed", exception.Message);
+
+        _repository.Verify(x => x.SlugExistsAsync(request.Slug), Times.Once);
+        _repository.Verify(x => x.AddAsync(It.IsAny<Village>()), Times.Never);
+        _repository.Verify(x => x.SaveChangesAsync(), Times.Never);
+        _repository.VerifyNoOtherCalls();
+    }
+
+
 }
