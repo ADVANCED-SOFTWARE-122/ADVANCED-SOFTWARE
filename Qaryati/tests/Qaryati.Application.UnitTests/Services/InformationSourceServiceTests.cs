@@ -325,4 +325,71 @@ public class InformationSourceServiceTests
         _repository.VerifyNoOtherCalls();
     }
 
+
+    [Fact]
+    public async Task DeleteAsync_SourceDoesNotExist_ReturnsFalse()
+    {
+        int id = 1;
+
+        _repository.Setup(x => x.GetByIdAsync(id)).ReturnsAsync((InformationSource?)null);
+
+        var result = await Create().DeleteAsync(id);
+
+        Assert.False(result);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_SourceHasRelationships_ThrowsException()
+    {
+        int id = 1;
+
+        var source = new InformationSource
+        {
+            Id = id,
+            Title = "Village History"
+        };
+
+        _repository.Setup(x => x.GetByIdAsync(id)).ReturnsAsync(source);
+        _repository.Setup(x => x.HasRelationshipsAsync(id)).ReturnsAsync(true);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => Create().DeleteAsync(id)
+        );
+
+        Assert.Equal("Cannot delete an information source that is being used.", exception.Message);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.Verify(x => x.HasRelationshipsAsync(id), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task DeleteAsync_SourceExistsWithoutRelationships_DeletesSuccessfully()
+    {
+        int id = 1;
+
+        var source = new InformationSource
+        {
+            Id = id,
+            Title = "Village History"
+        };
+
+        _repository.Setup(x => x.GetByIdAsync(id)).ReturnsAsync(source);
+        _repository.Setup(x => x.HasRelationshipsAsync(id)).ReturnsAsync(false);
+        _repository.Setup(x => x.DeleteAsync(source)).Returns(Task.CompletedTask);
+
+        var result = await Create().DeleteAsync(id);
+
+        Assert.True(result);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.Verify(x => x.HasRelationshipsAsync(id), Times.Once);
+        _repository.Verify(x => x.DeleteAsync(source), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+
 }
