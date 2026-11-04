@@ -124,4 +124,86 @@ public class VillageImageServiceTests
         _repository.VerifyNoOtherCalls();
         _storage.VerifyNoOtherCalls();
     }
+
+
+    [Fact]
+    public async Task GetByIdAsync_ImageDoesNotExist_ReturnsNull()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        _repository.Setup(x => x.GetByIdAsync(id)).ReturnsAsync((VillageImage?)null);
+
+        var result = await Create().GetByIdAsync(villageId, id);
+
+        Assert.Null(result);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _storage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_ImageBelongsToDifferentVillage_ReturnsNull()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        var image = new VillageImage
+        {
+            Id = id,
+            VillageId = 3,
+            Title = "Village View",
+            FileName = "village.jpg",
+            ContentType = "image/jpeg",
+            FileSize = 2048
+        };
+
+        _repository.Setup(x => x.GetByIdAsync(id)).ReturnsAsync(image);
+
+        var result = await Create().GetByIdAsync(villageId, id);
+
+        Assert.Null(result);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _storage.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_ImageExists_ReturnsImage()
+    {
+        int villageId = 1;
+        int id = 2;
+
+        var image = new VillageImage
+        {
+            Id = id,
+            VillageId = villageId,
+            Title = "Village View",
+            Description = "A beautiful village view",
+            FileName = "village.jpg",
+            ContentType = "image/jpeg",
+            FileSize = 2048,
+            CreatedAtUtc = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc)
+        };
+
+        _repository.Setup(x => x.GetByIdAsync(id)).ReturnsAsync(image);
+
+        var result = await Create().GetByIdAsync(villageId, id);
+
+        Assert.NotNull(result);
+        Assert.Equal(image.Id, result.Id);
+        Assert.Equal(image.VillageId, result.VillageId);
+        Assert.Equal(image.Title, result.Title);
+        Assert.Equal(image.Description, result.Description);
+        Assert.Equal(image.ContentType, result.ContentType);
+        Assert.Equal(image.FileSize, result.FileSize);
+        Assert.Equal(image.CreatedAtUtc, result.CreatedAtUtc);
+
+        _repository.Verify(x => x.GetByIdAsync(id), Times.Once);
+        _repository.VerifyNoOtherCalls();
+        _storage.VerifyNoOtherCalls();
+    }
+
 }
