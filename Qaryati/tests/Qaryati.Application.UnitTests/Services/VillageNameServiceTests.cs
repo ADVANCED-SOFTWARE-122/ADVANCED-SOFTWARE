@@ -1,0 +1,131 @@
+
+using Moq;
+using Xunit;
+using Qaryati.Application.Services.Classes;
+using Qaryati.Application.Villages.Interfaces;
+using Qaryati.Domain.Villages;
+using VillageNameType = Qaryati.Domain.Enums.VillageNameType;
+
+namespace Qaryati.Application.UnitTests.Services;
+
+public class VillageNameServiceTests
+{
+    private readonly Mock<IVillageNameRepository> _repository = new();
+
+    private VillageNameService Create()
+    {
+        return new VillageNameService(_repository.Object);
+    }
+
+    [Fact]
+    public async Task GetAllAsync_NoNames_ReturnsEmptyList()
+    {
+        int villageId = 1;
+
+        _repository.Setup(x => x.GetAllAsync(villageId)).ReturnsAsync(new List<VillageName>());
+
+        var result = await Create().GetAllAsync(villageId);
+
+        Assert.NotNull(result);
+        Assert.Empty(result);
+
+        _repository.Verify(x => x.GetAllAsync(villageId), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task GetAllAsync_OneName_ReturnsName()
+    {
+        int villageId = 1;
+
+        var name = new VillageName
+        {
+            Id = 1,
+            VillageId = villageId,
+            Name = "Nablus",
+            Language = "English",
+            Type = (VillageNameType)0,
+            SourceId = 2
+        };
+
+        _repository.Setup(x => x.GetAllAsync(villageId)).ReturnsAsync(new List<VillageName> { name });
+
+        var result = await Create().GetAllAsync(villageId);
+
+        Assert.Single(result);
+        Assert.Equal(name.Id, result[0].Id);
+        Assert.Equal(name.VillageId, result[0].VillageId);
+        Assert.Equal(name.Name, result[0].Name);
+        Assert.Equal(name.Language, result[0].Language);
+        Assert.Equal((Qaryati.Contracts.Enums.Villages.VillageNameType)name.Type, result[0].Type);
+        Assert.Equal(name.SourceId, result[0].SourceId);
+
+        _repository.Verify(x => x.GetAllAsync(villageId), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task GetAllAsync_MultipleNames_ReturnsAllNames()
+    {
+        int villageId = 1;
+
+        var names = new List<VillageName>
+    {
+        new VillageName
+        {
+            Id = 1,
+            VillageId = villageId,
+            Name = "Nablus",
+            Language = "English",
+            Type = (VillageNameType)0,
+            SourceId = 2
+        },
+        new VillageName
+        {
+            Id = 2,
+            VillageId = villageId,
+            Name = "نابلس",
+            Language = "Arabic",
+            Type = (VillageNameType)1,
+            SourceId = null
+        },
+        new VillageName
+        {
+            Id = 3,
+            VillageId = villageId,
+            Name = "Neapolis",
+            Language = "Latin",
+            Type = (VillageNameType)2,
+            SourceId = 3
+        }
+    };
+
+        _repository.Setup(x => x.GetAllAsync(villageId)).ReturnsAsync(names);
+
+        var result = await Create().GetAllAsync(villageId);
+
+        Assert.Equal(3, result.Count);
+
+        Assert.Equal(names[0].Id, result[0].Id);
+        Assert.Equal(names[0].Name, result[0].Name);
+        Assert.Equal(names[0].Language, result[0].Language);
+        Assert.Equal((Qaryati.Contracts.Enums.Villages.VillageNameType)names[0].Type, result[0].Type);
+        Assert.Equal(names[0].SourceId, result[0].SourceId);
+
+        Assert.Equal(names[1].Id, result[1].Id);
+        Assert.Equal(names[1].Name, result[1].Name);
+        Assert.Equal(names[1].Language, result[1].Language);
+        Assert.Equal((Qaryati.Contracts.Enums.Villages.VillageNameType)names[1].Type, result[1].Type);
+        Assert.Null(result[1].SourceId);
+
+        Assert.Equal(names[2].Id, result[2].Id);
+        Assert.Equal(names[2].Name, result[2].Name);
+        Assert.Equal(names[2].Language, result[2].Language);
+        Assert.Equal((Qaryati.Contracts.Enums.Villages.VillageNameType)names[2].Type, result[2].Type);
+        Assert.Equal(names[2].SourceId, result[2].SourceId);
+
+        _repository.Verify(x => x.GetAllAsync(villageId), Times.Once);
+        _repository.VerifyNoOtherCalls();
+    }
+
+}
