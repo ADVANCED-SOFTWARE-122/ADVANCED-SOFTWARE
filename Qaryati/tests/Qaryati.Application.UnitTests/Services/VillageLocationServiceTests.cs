@@ -4,6 +4,7 @@ using Qaryati.Application.Repositories.Interfaces;
 using Qaryati.Application.Services.Classes;
 
 namespace Qaryati.Application.Tests.Services;
+
 using Qaryati.Contracts.DTO.Requests.Geography;
 using Qaryati.Domain.Geography;
 
@@ -31,11 +32,11 @@ public class VillageLocationServiceTests
 
         Assert.Null(result);
         _repositoryMock.Verify(
-            r => r.VillageExistsAsync(villageId),Times.Once
+            r => r.VillageExistsAsync(villageId), Times.Once
         );
 
         _repositoryMock.Verify(
-            r => r.GetAllAsync(It.IsAny<int>()),Times.Never);
+            r => r.GetAllAsync(It.IsAny<int>()), Times.Never);
     }
 
     [Fact]
