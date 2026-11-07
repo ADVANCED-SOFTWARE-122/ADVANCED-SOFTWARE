@@ -19,8 +19,8 @@ public class VillageService : IVillageService
 
     public async Task<PagedResponse<VillageResponse>> GetAllAsync(VillageQueryRequest request)
     {
-        var villages = await _villageRepository.GetAllAsync(request.Search,request.Governorate,request.Page,request.PageSize,request.SortBy,request.SortDirection);
-        var totalCount = await _villageRepository.CountAsync(request.Search,request.Governorate);
+        var villages = await _villageRepository.GetAllAsync(request.Search, request.Governorate, request.Page, request.PageSize, request.SortBy, request.SortDirection);
+        var totalCount = await _villageRepository.CountAsync(request.Search, request.Governorate);
         return new PagedResponse<VillageResponse>
         {
             Items = villages.Select(VillageMapper.ToResponse).ToList(),
@@ -39,7 +39,7 @@ public class VillageService : IVillageService
 
     public async Task<VillageResponse> CreateAsync(CreateVillageRequest request)
     {
-        if (await _villageRepository.SlugExistsAsync(request.Slug))throw new InvalidOperationException($"A village with slug '{request.Slug}' already exists.");
+        if (await _villageRepository.SlugExistsAsync(request.Slug)) throw new InvalidOperationException($"A village with slug '{request.Slug}' already exists.");
         var now = DateTime.UtcNow;
         var village = new Village
         {
@@ -56,11 +56,11 @@ public class VillageService : IVillageService
         return VillageMapper.ToResponse(village);
     }
 
-    public async Task<VillageResponse?> UpdateAsync(int id,UpdateVillageRequest request)
+    public async Task<VillageResponse?> UpdateAsync(int id, UpdateVillageRequest request)
     {
         var village = await _villageRepository.GetByIdForUpdateAsync(id);
-        if (village is null)return null;
-        if (village.Slug != request.Slug &&await _villageRepository.SlugExistsAsync(request.Slug))throw new InvalidOperationException($"A village with slug '{request.Slug}' already exists.");
+        if (village is null) return null;
+        if (village.Slug != request.Slug && await _villageRepository.SlugExistsAsync(request.Slug)) throw new InvalidOperationException($"A village with slug '{request.Slug}' already exists.");
         village.Name = request.Name;
         village.Slug = request.Slug;
         village.Governorate = request.Governorate;
@@ -70,12 +70,12 @@ public class VillageService : IVillageService
         return VillageMapper.ToResponse(village);
     }
 
-public async Task<bool> DeleteAsync(int id)
-{
-    var deleted = await _villageRepository.DeleteAsync(id);
-    if (!deleted)return false;
-    await _villageRepository.SaveChangesAsync();
-    return true;
-}
-  
+    public async Task<bool> DeleteAsync(int id)
+    {
+        var deleted = await _villageRepository.DeleteAsync(id);
+        if (!deleted) return false;
+        await _villageRepository.SaveChangesAsync();
+        return true;
+    }
+
 }

@@ -8,7 +8,7 @@ namespace Qaryati.Domain.Facilities;
 public class PublicFacility
 {
     public int Id { get; private set; }
-       public int VillageId { get; private set; }
+    public int VillageId { get; private set; }
 
     public Village Village { get; private set; } = null!;
     [Required]

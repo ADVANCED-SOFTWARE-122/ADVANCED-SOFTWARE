@@ -20,6 +20,6 @@ public class CreateVillageLocationRequest : IValidatableObject
     public double? Area { get; set; }
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (Latitude.HasValue != Longitude.HasValue)yield return new ValidationResult("Latitude and longitude must both be provided or both be null.",[nameof(Latitude), nameof(Longitude)]);
+        if (Latitude.HasValue != Longitude.HasValue) yield return new ValidationResult("Latitude and longitude must both be provided or both be null.", [nameof(Latitude), nameof(Longitude)]);
     }
 }

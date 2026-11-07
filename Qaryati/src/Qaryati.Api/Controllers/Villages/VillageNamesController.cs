@@ -20,27 +20,27 @@ public class VillageNamesController(
     }
 
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<VillageNameResponse>> GetById(int villageId,int id)
+    public async Task<ActionResult<VillageNameResponse>> GetById(int villageId, int id)
     {
         var name = await villageNameService.GetByIdAsync(id);
-        if (name is null || name.VillageId != villageId)return NotFound();
+        if (name is null || name.VillageId != villageId) return NotFound();
         return Ok(name);
     }
 
     [HttpPost]
-    public async Task<ActionResult<VillageNameResponse>> Create(int villageId,[FromBody] CreateVillageNameRequest request)
+    public async Task<ActionResult<VillageNameResponse>> Create(int villageId, [FromBody] CreateVillageNameRequest request)
     {
         var name = await villageNameService.CreateAsync(villageId, request);
-        return CreatedAtAction(nameof(GetById),new { villageId, id = name.Id },name);
+        return CreatedAtAction(nameof(GetById), new { villageId, id = name.Id }, name);
     }
 
     [HttpPut("{id:int}")]
-    public async Task<ActionResult<VillageNameResponse>> Update(int villageId,int id,[FromBody] UpdateVillageNameRequest request)
+    public async Task<ActionResult<VillageNameResponse>> Update(int villageId, int id, [FromBody] UpdateVillageNameRequest request)
     {
         var existingName = await villageNameService.GetByIdAsync(id);
         if (existingName is null || existingName.VillageId != villageId) return NotFound();
         var updatedName = await villageNameService.UpdateAsync(id, request);
-        if (updatedName is null)return NotFound();
+        if (updatedName is null) return NotFound();
         return Ok(updatedName);
     }
 
@@ -48,9 +48,9 @@ public class VillageNamesController(
     public async Task<IActionResult> Delete(int villageId, int id)
     {
         var existingName = await villageNameService.GetByIdAsync(id);
-        if (existingName is null || existingName.VillageId != villageId)return NotFound();
+        if (existingName is null || existingName.VillageId != villageId) return NotFound();
         var deleted = await villageNameService.DeleteAsync(id);
-        if (!deleted)return NotFound();
+        if (!deleted) return NotFound();
         return NoContent();
     }
 }

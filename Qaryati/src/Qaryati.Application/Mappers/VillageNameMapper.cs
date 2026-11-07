@@ -32,7 +32,7 @@ public static class VillageNameMapper
         };
     }
 
-    public static void UpdateEntity(VillageName entity,UpdateVillageNameRequest request)
+    public static void UpdateEntity(VillageName entity, UpdateVillageNameRequest request)
     {
         entity.Name = request.Name;
         entity.Language = request.Language;

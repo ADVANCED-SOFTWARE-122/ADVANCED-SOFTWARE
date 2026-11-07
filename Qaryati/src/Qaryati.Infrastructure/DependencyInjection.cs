@@ -27,9 +27,9 @@ namespace Qaryati.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services,IConfiguration configuration)
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        var connectionString =configuration.GetConnectionString("QaryatiDatabase");
+        var connectionString = configuration.GetConnectionString("QaryatiDatabase");
         if (string.IsNullOrWhiteSpace(connectionString))
         {
             throw new InvalidOperationException("Connection string 'QaryatiDatabase' is not configured.");

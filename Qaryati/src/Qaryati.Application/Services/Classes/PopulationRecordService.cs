@@ -11,7 +11,7 @@ public class PopulationRecordService : IPopulationRecordService
     private readonly IVillageRepository _villageRepository;
     private readonly PopulationRecordMapper _mapper;
 
-    public PopulationRecordService( IPopulationRecordRepository repository,IVillageRepository villageRepository,PopulationRecordMapper mapper)
+    public PopulationRecordService(IPopulationRecordRepository repository, IVillageRepository villageRepository, PopulationRecordMapper mapper)
     {
         _repository = repository;
         _villageRepository = villageRepository;
@@ -21,19 +21,19 @@ public class PopulationRecordService : IPopulationRecordService
     public async Task<List<PopulationRecordResponse>> GetByVillageAsync(int villageId)
     {
         var village = await _villageRepository.GetByIdAsync(villageId);
-        if (village is null){return [];}
+        if (village is null) { return []; }
         var records = await _repository.GetByVillageAsync(villageId);
         return records.Select(_mapper.ToResponse).ToList();
     }
 
-    public async Task<PopulationRecordResponse?> GetByIdAsync(int villageId,int id)
+    public async Task<PopulationRecordResponse?> GetByIdAsync(int villageId, int id)
     {
         var record = await _repository.GetByIdAsync(villageId, id);
 
         return record is null ? null : _mapper.ToResponse(record);
     }
 
-    public async Task<PopulationRecordResponse?> CreateAsync(int villageId,CreatePopulationRecordRequest request)
+    public async Task<PopulationRecordResponse?> CreateAsync(int villageId, CreatePopulationRecordRequest request)
     {
         var village = await _villageRepository.GetByIdAsync(villageId);
 
@@ -47,7 +47,7 @@ public class PopulationRecordService : IPopulationRecordService
             throw new InvalidOperationException("A population record already exists for this village and year.");
         }
 
-        if (request.SourceId.HasValue &&!await _repository.SourceExistsAsync(request.SourceId.Value))
+        if (request.SourceId.HasValue && !await _repository.SourceExistsAsync(request.SourceId.Value))
         {
             throw new ArgumentException("The specified source does not exist.");
         }
@@ -58,7 +58,7 @@ public class PopulationRecordService : IPopulationRecordService
         return await GetByIdAsync(villageId, record.Id);
     }
 
-    public async Task<PopulationRecordResponse?> UpdateAsync(int villageId,int id,UpdatePopulationRecordRequest request)
+    public async Task<PopulationRecordResponse?> UpdateAsync(int villageId, int id, UpdatePopulationRecordRequest request)
     {
         var record = await _repository.GetByIdAsync(villageId, id);
 

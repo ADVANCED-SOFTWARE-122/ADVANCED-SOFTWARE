@@ -2,13 +2,14 @@ using Microsoft.Extensions.Configuration;
 using Qaryati.Application.Villages.Interfaces;
 
 namespace Qaryati.Infrastructure.Storage;
+
 public class VillageImageStorage : IVillageImageStorage
 {
     private readonly string _directory;
 
     public VillageImageStorage(IConfiguration configuration)
     {
-        _directory = Path.GetFullPath(configuration["FileStorage:VillageImagesPath"]?? "uploads/village-images");
+        _directory = Path.GetFullPath(configuration["FileStorage:VillageImagesPath"] ?? "uploads/village-images");
         Directory.CreateDirectory(_directory);
     }
 
@@ -31,7 +32,7 @@ public class VillageImageStorage : IVillageImageStorage
     public Task DeleteAsync(string fileName)
     {
         var path = Path.Combine(_directory, fileName);
-        if (File.Exists(path))File.Delete(path);
+        if (File.Exists(path)) File.Delete(path);
         return Task.CompletedTask;
     }
 }

@@ -29,7 +29,7 @@ public class HeritageSite
 
     private HeritageSite() { }
 
-    public HeritageSite( int villageId, string name, HeritageSiteType type,  string? description = null, double? latitude = null,double? longitude = null)
+    public HeritageSite(int villageId, string name, HeritageSiteType type, string? description = null, double? latitude = null, double? longitude = null)
     {
         VillageId = villageId;
         Name = name;

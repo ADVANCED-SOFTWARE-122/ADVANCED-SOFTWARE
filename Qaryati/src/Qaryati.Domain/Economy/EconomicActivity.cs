@@ -9,7 +9,7 @@ public class EconomicActivity
 {
     public int Id { get; private set; }
 
-      public int VillageId { get; private set; }
+    public int VillageId { get; private set; }
 
     public Village Village { get; private set; } = null!;
 
@@ -24,7 +24,7 @@ public class EconomicActivity
     public EconomicActivityType Type { get; private set; }
     private EconomicActivity() { }
 
-    public EconomicActivity(int villageId,string name,EconomicActivityType type, string? description = null)
+    public EconomicActivity(int villageId, string name, EconomicActivityType type, string? description = null)
     {
         VillageId = villageId;
         Name = name;

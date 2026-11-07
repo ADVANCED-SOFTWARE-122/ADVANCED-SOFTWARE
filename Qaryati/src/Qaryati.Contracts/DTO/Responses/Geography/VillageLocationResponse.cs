@@ -11,5 +11,5 @@ public class VillageLocationResponse
     public double? Elevation { get; set; }
     public double? Area { get; set; }
 
-    public string? GoogleMapsUrl =>Latitude.HasValue && Longitude.HasValue? $"https://www.google.com/maps/search/?api=1&query={Latitude.Value},{Longitude.Value}": null;
+    public string? GoogleMapsUrl => Latitude.HasValue && Longitude.HasValue ? $"https://www.google.com/maps/search/?api=1&query={Latitude.Value},{Longitude.Value}" : null;
 }

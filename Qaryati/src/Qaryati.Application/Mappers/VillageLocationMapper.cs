@@ -20,7 +20,7 @@ public static class VillageLocationMapper
         };
     }
 
-    public static VillageLocation ToEntity(CreateVillageLocationRequest request,int villageId)
+    public static VillageLocation ToEntity(CreateVillageLocationRequest request, int villageId)
     {
         return new VillageLocation
         {
@@ -33,7 +33,7 @@ public static class VillageLocationMapper
         };
     }
 
-    public static void UpdateEntity(VillageLocation location,UpdateVillageLocationRequest request)
+    public static void UpdateEntity(VillageLocation location, UpdateVillageLocationRequest request)
     {
         location.Latitude = request.Latitude;
         location.Longitude = request.Longitude;
