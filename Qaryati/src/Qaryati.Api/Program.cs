@@ -1,5 +1,8 @@
 using FluentValidation;
 using Microsoft.OpenApi;
+using Qaryati.Application.Heritage.Classes;
+using Qaryati.Application.Heritage.Interfaces;
+using Qaryati.Application.Heritage.Mappers;
 using Qaryati.Application.History.Classes;
 using Qaryati.Application.History.Interfaces;
 using Qaryati.Application.History.Mappers;
@@ -46,6 +49,8 @@ builder.Services.AddScoped<IInformationSourceService, InformationSourceService>(
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IHistoricalEventService,HistoricalEventService>();
 builder.Services.AddScoped<HistoricalEventMapper>();
+builder.Services.AddScoped<IHeritageSiteService,HeritageSiteService>();
+builder.Services.AddScoped<HeritageSiteMapper>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 var app = builder.Build();
 app.UseExceptionHandler();
