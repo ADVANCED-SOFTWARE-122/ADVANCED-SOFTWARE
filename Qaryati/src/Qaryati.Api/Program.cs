@@ -1,5 +1,8 @@
 using FluentValidation;
 using Microsoft.OpenApi;
+using Qaryati.Application.History.Classes;
+using Qaryati.Application.History.Interfaces;
+using Qaryati.Application.History.Mappers;
 using Qaryati.Application.Population.Classes;
 using Qaryati.Application.Population.Interfaces;
 using Qaryati.Application.Services.Classes;
@@ -41,6 +44,8 @@ builder.Services.AddScoped<VillageSortStrategyResolver, VillageSortStrategyResol
 builder.Services.AddScoped<IPopulationRecordService, PopulationRecordService>();
 builder.Services.AddScoped<IInformationSourceService, InformationSourceService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IHistoricalEventService,HistoricalEventService>();
+builder.Services.AddScoped<HistoricalEventMapper>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 var app = builder.Build();
 app.UseExceptionHandler();

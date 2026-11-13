@@ -360,13 +360,17 @@ namespace Qaryati.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("Description")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(3000)
+                        .HasColumnType("character varying(3000)");
 
                     b.Property<DateTime?>("EventDate")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("IsApproximateDate")
                         .HasColumnType("boolean");
+
+                    b.Property<int?>("SourceId")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -377,6 +381,8 @@ namespace Qaryati.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SourceId");
 
                     b.HasIndex("VillageId");
 
@@ -766,11 +772,19 @@ namespace Qaryati.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Qaryati.Domain.History.HistoricalEvent", b =>
                 {
-                    b.HasOne("Qaryati.Domain.Villages.Village", null)
+                    b.HasOne("Qaryati.Domain.Sources.InformationSource", "Source")
+                        .WithMany()
+                        .HasForeignKey("SourceId");
+
+                    b.HasOne("Qaryati.Domain.Villages.Village", "Village")
                         .WithMany("HistoricalEvents")
                         .HasForeignKey("VillageId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Source");
+
+                    b.Navigation("Village");
                 });
 
             modelBuilder.Entity("Qaryati.Domain.Population.PopulationRecord", b =>
