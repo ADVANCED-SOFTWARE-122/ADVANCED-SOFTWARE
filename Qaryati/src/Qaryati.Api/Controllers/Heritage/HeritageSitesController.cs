@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Qaryati.Application.Heritage.Interfaces;
 using Qaryati.Contracts.DTO.Requests.Heritage;
 using Qaryati.Contracts.DTO.Responses.Heritage;
-namespace Qaryati.Controllers.Heritage;
+namespace Qaryati.Controllers;
 
 [ApiController]
 [Route("api/v1/villages/{villageId:int}/heritage-sites")]
