@@ -62,7 +62,7 @@ public static class DependencyInjection
         services.AddScoped<IVillageLocationRouteService, VillageLocationRouteService>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IIdentityService, IdentityService>();
-
+        services.AddScoped<IHistoricalEventRepository,HistoricalEventRepository>();
         return services;
     }
 }
