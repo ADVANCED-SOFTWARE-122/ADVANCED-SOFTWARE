@@ -48,7 +48,8 @@ public class GlobalExceptionHandler : IExceptionHandler
             GoogleRoutesApiException =>
                 (502, "Bad Gateway",
                     "The route calculation service returned an error."),
-
+            HeritageSiteNotFoundException =>
+               (404, "Heritage site not found", exception.Message),
             _ =>
                 (500, "Internal Server Error",
                     "An unexpected error occurred.")
