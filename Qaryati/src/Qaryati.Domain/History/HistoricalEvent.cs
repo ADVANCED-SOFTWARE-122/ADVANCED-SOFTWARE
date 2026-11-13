@@ -1,29 +1,31 @@
+
 using System.ComponentModel.DataAnnotations;
+using Qaryati.Domain.Sources;
+using Qaryati.Domain.Villages;
 
 namespace Qaryati.Domain.History;
 
 public class HistoricalEvent
 {
-    public int Id { get; private set; }
+    public int Id { get; set; }
 
-    public int VillageId { get; private set; }
+    public int VillageId { get; set; }
+
+    public Village Village { get; set; } = null!;
 
     [Required]
     [MaxLength(200)]
-    public string Title { get; private set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
 
     [Required]
-    public string Description { get; private set; } = string.Empty;
-    public DateTime? EventDate { get; private set; }
-    public bool IsApproximateDate { get; private set; }
-    private HistoricalEvent() { }
+    [MaxLength(3000)]
+    public string Description { get; set; } = string.Empty;
 
-    public HistoricalEvent(int villageId, string title, string description, DateTime? eventDate = null, bool isApproximateDate = false)
-    {
-        VillageId = villageId;
-        Title = title;
-        Description = description;
-        EventDate = eventDate;
-        IsApproximateDate = isApproximateDate;
-    }
+    public DateTime? EventDate { get; set; }
+
+    public bool IsApproximateDate { get; set; }
+
+    public int? SourceId { get; set; }
+
+    public InformationSource? Source { get; set; }
 }
