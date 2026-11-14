@@ -5,7 +5,7 @@ using Qaryati.Infrastructure.GoogleMaps.DTOs.Responses;
 
 namespace Qaryati.TestCommon;
 
-// stand-in for the real google client, each test queues the answer it wants
+
 public class FakeGoogleRoutesClient : IGoogleRoutesClient
 {
     private readonly Queue<GoogleRouteResponse> _responses = new();
@@ -30,7 +30,7 @@ public class FakeGoogleRoutesClient : IGoogleRoutesClient
 
     public void Throws(Exception error) => _errors.Enqueue(error);
 
-    // an answer with no routes, the mapper treats that as a failure
+  
     public void ReturnsNoRoutes() => _responses.Enqueue(new GoogleRouteResponse());
 
     public Task<GoogleRouteResponse> ComputeRouteAsync(GoogleRouteRequest request)

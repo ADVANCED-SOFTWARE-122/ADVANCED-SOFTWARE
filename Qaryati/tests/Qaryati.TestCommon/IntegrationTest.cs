@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Qaryati.TestCommon;
 
-// truncates the village tables before every test, ids restart from 1
+
 public abstract class IntegrationTest(QaryatiApiFactory factory) : IAsyncLifetime
 {
     protected readonly QaryatiApiFactory Factory = factory;

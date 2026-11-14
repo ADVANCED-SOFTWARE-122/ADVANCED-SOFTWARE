@@ -7,8 +7,6 @@ using Qaryati.Contracts.DTO.Responses.Auth;
 using Xunit;
 
 namespace Qaryati.TestCommon;
-
-// the auth flow is always the same: register -> (admin assigns a role) -> login -> bearer header
 public static class AuthSteps
 {
     public const string Password = "Passw0rd!pass";

@@ -2,7 +2,6 @@ using Npgsql;
 
 namespace Qaryati.TestCommon;
 
-// one empty database per test run, shared by everything in the collection
 public static class QaryatiTestDb
 {
     public static string ConnectionString { get; } = CreateDatabase();

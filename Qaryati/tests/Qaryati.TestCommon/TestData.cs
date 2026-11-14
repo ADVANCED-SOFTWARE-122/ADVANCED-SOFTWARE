@@ -6,7 +6,6 @@ using Xunit;
 
 namespace Qaryati.TestCommon;
 
-// villages are the root of everything else, most tests start by creating one
 public static class TestData
 {
     public static async Task<VillageResponse> CreateVillageAsync(
@@ -14,12 +13,13 @@ public static class TestData
     {
         slug ??= $"village-{Guid.NewGuid():N}"[..30];
         name ??= "Village " + slug;
+        var resolvedGovernorate = string.IsNullOrWhiteSpace(governorate) ? "Irbid" : governorate;
 
         var response = await client.PostAsJsonAsync("/api/v1/villages", new CreateVillageRequest
         {
             Name = name,
             Slug = slug,
-            Governorate = governorate,
+            Governorate = resolvedGovernorate,
             Description = "created by the integration tests"
         });
 

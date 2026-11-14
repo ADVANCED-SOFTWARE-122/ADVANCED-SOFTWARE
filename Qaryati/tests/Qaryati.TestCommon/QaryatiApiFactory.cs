@@ -21,8 +21,7 @@ public class QaryatiApiFactory : WebApplicationFactory<Program>
 
     public QaryatiApiFactory()
     {
-        // the api never calls Migrate itself and the identity seeder runs before
-        // anything else, so the schema has to exist before the server starts
+
         var options = new DbContextOptionsBuilder<QaryatiDbContext>()
             .UseNpgsql(QaryatiTestDb.ConnectionString)
             .Options;
@@ -34,8 +33,7 @@ public class QaryatiApiFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Development");
 
-        // UseSetting instead of ConfigureAppConfiguration, the deferred host of
-        // minimal hosting apps ignores the latter
+        
         builder.UseSetting("SeedAdmin:Email", AdminEmail);
         builder.UseSetting("SeedAdmin:Password", AdminPassword);
         builder.UseSetting("Jwt:Key", "qaryati test signing key, definitely longer than 32 chars");
@@ -45,7 +43,7 @@ public class QaryatiApiFactory : WebApplicationFactory<Program>
 
         builder.ConfigureServices(services =>
         {
-            // keep google out of the tests, FakeGoogleRoutesClient decides what comes back
+            
             services.RemoveAll<IGoogleRoutesClient>();
             services.AddSingleton(RoutesClient);
             services.AddSingleton<IGoogleRoutesClient>(sp => sp.GetRequiredService<FakeGoogleRoutesClient>());
