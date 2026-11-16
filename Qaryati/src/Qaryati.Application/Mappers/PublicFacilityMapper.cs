@@ -39,4 +39,19 @@ public class PublicFacilityMapper
             request.Longitude
         );
     }
+
+    public void UpdateEntity(
+        PublicFacility facility,
+        UpdatePublicFacilityRequest request)
+    {
+        facility.Update(
+            request.Name,
+            (DomainFacilityType)request.Type!.Value,
+            request.Description,
+            request.LocationDescription,
+            request.Latitude,
+            request.Longitude
+        );
+    }
+
 }
