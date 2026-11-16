@@ -48,4 +48,21 @@ public class PublicFacility
         Latitude = latitude;
         Longitude = longitude;
     }
+
+    public void Update(
+        string name,
+        FacilityType type,
+        string? description,
+        string? locationDescription,
+        double? latitude,
+        double? longitude)
+    {
+        Name = name;
+        Type = type;
+        Description = description;
+        LocationDescription = locationDescription;
+        Latitude = latitude;
+        Longitude = longitude;
+    }
+
 }
