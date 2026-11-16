@@ -16,6 +16,9 @@ using Qaryati.Exceptions;
 using Qaryati.Infrastructure;
 using Qaryati.Infrastructure.Identity;
 using Qaryati.Infrastructure.Sorting.Village.Classes;
+using Qaryati.Application.Facilities.Classes;
+using Qaryati.Application.Facilities.Interfaces;
+using Qaryati.Application.Facilities.Mappers;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
@@ -51,6 +54,7 @@ builder.Services.AddScoped<IHistoricalEventService,HistoricalEventService>();
 builder.Services.AddScoped<HistoricalEventMapper>();
 builder.Services.AddScoped<IHeritageSiteService,HeritageSiteService>();
 builder.Services.AddScoped<HeritageSiteMapper>();
+builder.Services.AddScoped<IPublicFacilityService, PublicFacilityService>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 var app = builder.Build();
 app.UseExceptionHandler();
