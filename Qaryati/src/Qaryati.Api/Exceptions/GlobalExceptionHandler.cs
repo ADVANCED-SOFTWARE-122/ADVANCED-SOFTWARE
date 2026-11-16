@@ -50,6 +50,8 @@ public class GlobalExceptionHandler : IExceptionHandler
                     "The route calculation service returned an error."),
             HeritageSiteNotFoundException =>
                (404, "Heritage site not found", exception.Message),
+            PublicFacilityNotFoundException =>
+               (404, "Public facility not found", exception.Message),
             _ =>
                 (500, "Internal Server Error",
                     "An unexpected error occurred.")
