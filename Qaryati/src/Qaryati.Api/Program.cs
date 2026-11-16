@@ -55,6 +55,7 @@ builder.Services.AddScoped<HistoricalEventMapper>();
 builder.Services.AddScoped<IHeritageSiteService,HeritageSiteService>();
 builder.Services.AddScoped<HeritageSiteMapper>();
 builder.Services.AddScoped<IPublicFacilityService, PublicFacilityService>();
+builder.Services.AddScoped<PublicFacilityMapper>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 var app = builder.Build();
 app.UseExceptionHandler();
