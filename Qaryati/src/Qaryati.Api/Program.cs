@@ -19,6 +19,9 @@ using Qaryati.Infrastructure.Sorting.Village.Classes;
 using Qaryati.Application.Facilities.Classes;
 using Qaryati.Application.Facilities.Interfaces;
 using Qaryati.Application.Facilities.Mappers;
+using Qaryati.Application.Economy.Interfaces;
+using Qaryati.Application.Economy.Classes;
+using Qaryati.Application.Mappers;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
@@ -56,6 +59,8 @@ builder.Services.AddScoped<IHeritageSiteService,HeritageSiteService>();
 builder.Services.AddScoped<HeritageSiteMapper>();
 builder.Services.AddScoped<IPublicFacilityService, PublicFacilityService>();
 builder.Services.AddScoped<PublicFacilityMapper>();
+builder.Services.AddScoped<IEconomicActivityService, EconomicActivityService>();
+builder.Services.AddScoped<EconomicActivityMapper>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 var app = builder.Build();
 app.UseExceptionHandler();
