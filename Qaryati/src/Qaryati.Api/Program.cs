@@ -60,6 +60,7 @@ builder.Services.AddScoped<HeritageSiteMapper>();
 builder.Services.AddScoped<IPublicFacilityService, PublicFacilityService>();
 builder.Services.AddScoped<PublicFacilityMapper>();
 builder.Services.AddScoped<IEconomicActivityService, EconomicActivityService>();
+builder.Services.AddScoped<EconomicActivityMapper>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 var app = builder.Build();
 app.UseExceptionHandler();
