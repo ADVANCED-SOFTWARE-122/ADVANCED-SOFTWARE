@@ -24,6 +24,7 @@ using Qaryati.Infrastructure.GoogleMaps.Configuration;
 using Qaryati.Infrastructure.GoogleMaps.Services;
 using Qaryati.Application.Heritage.Interfaces;
 using Qaryati.Application.Facilities.Interfaces;
+using Qaryati.Application.Economy.Interfaces;
 
 namespace Qaryati.Infrastructure;
 
@@ -67,6 +68,7 @@ public static class DependencyInjection
         services.AddScoped<IHistoricalEventRepository,HistoricalEventRepository>();
         services.AddScoped<IHeritageSiteRepository, HeritageSiteRepository>();
         services.AddScoped<IPublicFacilityRepository, PublicFacilityRepository>();
+        services.AddScoped<IEconomicActivityRepository, EconomicActivityRepository>();
         return services;
     }
 }
