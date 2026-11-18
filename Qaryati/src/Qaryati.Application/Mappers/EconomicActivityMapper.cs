@@ -37,4 +37,16 @@ public class EconomicActivityMapper
             request.Description
         );
     }
+
+    public void UpdateEntity(
+        EconomicActivity activity,
+        UpdateEconomicActivityRequest request)
+    {
+        activity.Update(
+            request.Name,
+            (DomainActivityType)request.Type!.Value,
+            request.Description
+        );
+    }
+
 }
