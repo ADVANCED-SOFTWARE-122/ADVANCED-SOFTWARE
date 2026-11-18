@@ -31,4 +31,15 @@ public class EconomicActivity
         Type = type;
         Description = description;
     }
+
+    public void Update(
+        string name,
+        EconomicActivityType type,
+        string? description)
+    {
+        Name = name;
+        Type = type;
+        Description = description;
+    }
+
 }
