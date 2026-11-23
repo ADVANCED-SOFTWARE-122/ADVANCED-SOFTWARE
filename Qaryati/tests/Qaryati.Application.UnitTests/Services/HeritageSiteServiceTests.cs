@@ -8,6 +8,8 @@ using Qaryati.Application.Validation;
 using Qaryati.Application.Villages.Interfaces;
 using Qaryati.Domain.Heritage;
 using Qaryati.Domain.Villages;
+using FluentValidation;
+using Qaryati.Contracts.DTO.Requests.Heritage;
 using Xunit;
 
 namespace Qaryati.Application.UnitTests.Services;
@@ -125,5 +127,91 @@ public class HeritageSiteServiceTests
 
         _repositoryMock.Verify(x => x.GetByIdAsync(villageId, siteId), Times.Once);
     }
+
+    [Fact]
+    public async Task CreateAsync_ValidRequest_CreatesSite()
+    {
+        int villageId = 1;
+        var request = new CreateHeritageSiteRequest
+        {
+            Name = "Old Mosque",
+            Description = "Historical mosque",
+            Type = default,
+            Latitude = 32.2,
+            Longitude = 35.3
+        };
+
+        _villageRepositoryMock.Setup(x => x.GetByIdAsync(villageId)).ReturnsAsync(new Village { Id = villageId });
+        _repositoryMock.Setup(x => x.AddAsync(It.IsAny<HeritageSite>()))
+            .Callback<HeritageSite>(site => site.Id = 10)
+            .Returns(Task.CompletedTask);
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, 10))
+            .ReturnsAsync(() => new HeritageSite
+            {
+                Id = 10,
+                VillageId = villageId,
+                Name = request.Name,
+                Description = request.Description,
+                Type = (Qaryati.Domain.Enums.HeritageSiteType)request.Type,
+                Latitude = request.Latitude,
+                Longitude = request.Longitude
+            });
+
+        var result = await _service.CreateAsync(villageId, request);
+
+        Assert.Equal(10, result.Id);
+        Assert.Equal("Old Mosque", result.Name);
+        Assert.Equal(villageId, result.VillageId);
+        _repositoryMock.Verify(x => x.AddAsync(It.IsAny<HeritageSite>()), Times.Once);
+        _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateAsync_VillageNotFound_ThrowsException()
+    {
+        int villageId = 99;
+        var request = new CreateHeritageSiteRequest { Name = "Old Mosque" };
+
+        _villageRepositoryMock.Setup(x => x.GetByIdAsync(villageId)).ReturnsAsync((Village?)null);
+
+        await Assert.ThrowsAsync<VillageNotFoundException>(() => _service.CreateAsync(villageId, request));
+
+        _repositoryMock.Verify(x => x.AddAsync(It.IsAny<HeritageSite>()), Times.Never);
+        _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreateAsync_InvalidName_ThrowsValidationException()
+    {
+        int villageId = 1;
+        var request = new CreateHeritageSiteRequest { Name = "   " };
+
+        _villageRepositoryMock.Setup(x => x.GetByIdAsync(villageId)).ReturnsAsync(new Village { Id = villageId });
+
+        await Assert.ThrowsAsync<ValidationException>(() => _service.CreateAsync(villageId, request));
+
+        _repositoryMock.Verify(x => x.AddAsync(It.IsAny<HeritageSite>()), Times.Never);
+        _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreateAsync_InvalidCoordinates_ThrowsValidationException()
+    {
+        int villageId = 1;
+        var request = new CreateHeritageSiteRequest
+        {
+            Name = "Old Mosque",
+            Latitude = 100,
+            Longitude = 35.3
+        };
+
+        _villageRepositoryMock.Setup(x => x.GetByIdAsync(villageId)).ReturnsAsync(new Village { Id = villageId });
+
+        await Assert.ThrowsAsync<ValidationException>(() => _service.CreateAsync(villageId, request));
+
+        _repositoryMock.Verify(x => x.AddAsync(It.IsAny<HeritageSite>()), Times.Never);
+        _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Never);
+    }
+
 
 }
