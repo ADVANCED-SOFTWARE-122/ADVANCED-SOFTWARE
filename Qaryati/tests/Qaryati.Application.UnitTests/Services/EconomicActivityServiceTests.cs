@@ -1,0 +1,109 @@
+
+using Moq;
+using Qaryati.Application.Economy.Classes;
+using Qaryati.Application.Economy.Interfaces;
+using Qaryati.Application.Exceptions;
+using Qaryati.Application.Mappers;
+using Qaryati.Application.Validation;
+using Qaryati.Application.Villages.Interfaces;
+using Qaryati.Domain.Economy;
+using Qaryati.Domain.Villages;
+using Xunit;
+
+namespace Qaryati.Application.UnitTests.Services;
+
+public class EconomicActivityServiceTests
+{
+    private readonly Mock<IEconomicActivityRepository> _repositoryMock = new();
+    private readonly Mock<IVillageRepository> _villageRepositoryMock = new();
+    private readonly EconomicActivityService _service;
+
+    public EconomicActivityServiceTests()
+    {
+        _service = new EconomicActivityService(
+            _repositoryMock.Object,
+            _villageRepositoryMock.Object,
+            new EconomicActivityMapper(),
+            new CreateEconomicActivityValidator(),
+            new UpdateEconomicActivityValidator()
+        );
+    }
+
+    [Fact]
+    public async Task GetByVillageAsync_VillageExists_ReturnsActivities()
+    {
+        
+        int villageId = 1;
+
+        var village = new Village { Id = villageId };
+
+        var activities = new List<EconomicActivity>
+        {
+            new EconomicActivity(
+                villageId,
+                "Agriculture",
+                (Qaryati.Domain.Enums.EconomicActivityType)1,
+                "Farming")
+        };
+
+        _villageRepositoryMock
+            .Setup(x => x.GetByIdAsync(villageId))
+            .ReturnsAsync(village);
+
+        _repositoryMock
+            .Setup(x => x.GetByVillageAsync(villageId))
+            .ReturnsAsync(activities);
+
+       
+        var result = await _service.GetByVillageAsync(villageId);
+
+        
+        Assert.Single(result);
+        Assert.Equal("Agriculture", result[0].Name);
+        Assert.Equal(villageId, result[0].VillageId);
+
+        _repositoryMock.Verify(
+            x => x.GetByVillageAsync(villageId),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task GetByVillageAsync_NoActivities_ReturnsEmptyList()
+    {
+        
+        int villageId = 1;
+
+        _villageRepositoryMock
+            .Setup(x => x.GetByIdAsync(villageId))
+            .ReturnsAsync(new Village { Id = villageId });
+
+        _repositoryMock
+            .Setup(x => x.GetByVillageAsync(villageId))
+            .ReturnsAsync(new List<EconomicActivity>());
+
+        
+        var result = await _service.GetByVillageAsync(villageId);
+
+        
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public async Task GetByVillageAsync_VillageNotFound_ThrowsException()
+    {
+       
+        int villageId = 99;
+
+        _villageRepositoryMock
+            .Setup(x => x.GetByIdAsync(villageId))
+            .ReturnsAsync((Village?)null);
+
+        
+        await Assert.ThrowsAsync<VillageNotFoundException>(
+            () => _service.GetByVillageAsync(villageId));
+
+        _repositoryMock.Verify(
+            x => x.GetByVillageAsync(It.IsAny<int>()),
+            Times.Never);
+    }
+}
