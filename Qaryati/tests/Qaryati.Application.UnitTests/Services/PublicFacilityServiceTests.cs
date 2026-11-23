@@ -194,4 +194,89 @@ public class PublicFacilityServiceTests
         _repositoryMock.Verify(x => x.AddAsync(It.IsAny<PublicFacility>()), Times.Never);
     }
 
+    [Fact]
+    public async Task UpdateAsync_ValidRequest_UpdatesFacility()
+    {
+        int villageId = 1, facilityId = 10;
+        var facility = new PublicFacility(villageId, "Hospital", (Qaryati.Domain.Enums.FacilityType)1);
+        var request = new UpdatePublicFacilityRequest
+        {
+            Name = "School",
+            Description = "Public school",
+            Type = (Qaryati.Contracts.Enums.Facilities.FacilityType)1,
+            LocationDescription = "City center",
+            Latitude = 32.2,
+            Longitude = 35.3
+        };
+
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, facilityId)).ReturnsAsync(facility);
+
+        var result = await _service.UpdateAsync(villageId, facilityId, request);
+
+        Assert.Equal("School", result.Name);
+        Assert.Equal("Public school", result.Description);
+        Assert.Equal("City center", result.LocationDescription);
+        Assert.Equal(32.2, result.Latitude);
+        Assert.Equal(35.3, result.Longitude);
+        Assert.Equal("School", facility.Name);
+        _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_InvalidName_ThrowsValidationException()
+    {
+        int villageId = 1, facilityId = 10;
+        var facility = new PublicFacility(villageId, "Hospital", (Qaryati.Domain.Enums.FacilityType)1);
+        var request = new UpdatePublicFacilityRequest
+        {
+            Name = "",
+            Type = (Qaryati.Contracts.Enums.Facilities.FacilityType)1
+        };
+
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, facilityId)).ReturnsAsync(facility);
+
+        await Assert.ThrowsAsync<FluentValidation.ValidationException>(() => _service.UpdateAsync(villageId, facilityId, request));
+
+        Assert.Equal("Hospital", facility.Name);
+        _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_InvalidCoordinates_ThrowsValidationException()
+    {
+        int villageId = 1, facilityId = 10;
+        var facility = new PublicFacility(villageId, "Hospital", (Qaryati.Domain.Enums.FacilityType)1);
+        var request = new UpdatePublicFacilityRequest
+        {
+            Name = "School",
+            Type = (Qaryati.Contracts.Enums.Facilities.FacilityType)1,
+            Latitude = 100,
+            Longitude = 35.3
+        };
+
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, facilityId)).ReturnsAsync(facility);
+
+        await Assert.ThrowsAsync<FluentValidation.ValidationException>(() => _service.UpdateAsync(villageId, facilityId, request));
+
+        Assert.Equal("Hospital", facility.Name);
+        _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_FacilityNotFound_ThrowsException()
+    {
+        int villageId = 1, facilityId = 99;
+        var request = new UpdatePublicFacilityRequest
+        {
+            Name = "School",
+            Type = (Qaryati.Contracts.Enums.Facilities.FacilityType)1
+        };
+
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, facilityId)).ReturnsAsync((PublicFacility?)null);
+
+        await Assert.ThrowsAsync<PublicFacilityNotFoundException>(() => _service.UpdateAsync(villageId, facilityId, request));
+
+        _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Never);
+    }
+
 }
