@@ -1,0 +1,38 @@
+
+services:
+  db:
+    image: postgres:17
+    container_name: qaryati-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: qaryati
+      POSTGRES_USER: qaryati
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qaryati -d qaryati"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: qaryati-api:local
+    container_name: qaryati-api
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: 8080
+      ConnectionStrings__QaryatiDatabase: "Host=db;Port=5432;Database=qaryati;Username=qaryati;Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
