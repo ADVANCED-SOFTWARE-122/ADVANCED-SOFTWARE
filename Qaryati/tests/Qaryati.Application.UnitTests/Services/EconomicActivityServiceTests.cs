@@ -173,5 +173,62 @@ public class EconomicActivityServiceTests
         _repositoryMock.Verify(x => x.AddAsync(It.IsAny<EconomicActivity>()), Times.Never);
     }
 
+    [Fact]
+    public async Task UpdateAsync_ValidRequest_UpdatesActivity()
+    {
+        int villageId = 1, activityId = 10;
+        var activity = new EconomicActivity(villageId, "Agriculture", (Qaryati.Domain.Enums.EconomicActivityType)1, "Farming");
+        var request = new UpdateEconomicActivityRequest
+        {
+            Name = "Industry",
+            Description = "Manufacturing",
+            Type = (Qaryati.Contracts.Enums.Economy.EconomicActivityType)1
+        };
+
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, activityId)).ReturnsAsync(activity);
+
+        var result = await _service.UpdateAsync(villageId, activityId, request);
+
+        Assert.Equal("Industry", result.Name);
+        Assert.Equal("Manufacturing", result.Description);
+        Assert.Equal("Industry", activity.Name);
+        _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_InvalidRequest_ThrowsValidationException()
+    {
+        int villageId = 1, activityId = 10;
+        var activity = new EconomicActivity(villageId, "Agriculture", (Qaryati.Domain.Enums.EconomicActivityType)1);
+        var request = new UpdateEconomicActivityRequest
+        {
+            Name = "",
+            Type = (Qaryati.Contracts.Enums.Economy.EconomicActivityType)1
+        };
+
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, activityId)).ReturnsAsync(activity);
+
+        await Assert.ThrowsAsync<FluentValidation.ValidationException>(() => _service.UpdateAsync(villageId, activityId, request));
+
+        Assert.Equal("Agriculture", activity.Name);
+        _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ActivityNotFound_ThrowsException()
+    {
+        int villageId = 1, activityId = 99;
+        var request = new UpdateEconomicActivityRequest
+        {
+            Name = "Industry",
+            Type = (Qaryati.Contracts.Enums.Economy.EconomicActivityType)1
+        };
+
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, activityId)).ReturnsAsync((EconomicActivity?)null);
+
+        await Assert.ThrowsAsync<EconomicActivityNotFoundException>(() => _service.UpdateAsync(villageId, activityId, request));
+
+        _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Never);
+    }
 
 }
