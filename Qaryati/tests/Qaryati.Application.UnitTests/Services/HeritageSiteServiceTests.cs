@@ -136,7 +136,7 @@ public class HeritageSiteServiceTests
         {
             Name = "Old Mosque",
             Description = "Historical mosque",
-            Type = default,
+            Type = HeritageSiteType.Religious,
             Latitude = 32.2,
             Longitude = 35.3
         };
