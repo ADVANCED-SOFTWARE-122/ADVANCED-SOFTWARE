@@ -83,4 +83,47 @@ public class HeritageSiteServiceTests
 
         _repositoryMock.Verify(x => x.GetByVillageAsync(It.IsAny<int>()), Times.Never);
     }
+
+    [Fact]
+    public async Task GetByIdAsync_SiteExists_ReturnsSite()
+    {
+        int villageId = 1;
+        int siteId = 10;
+        var site = new HeritageSite
+        {
+            Id = siteId,
+            VillageId = villageId,
+            Name = "Old Mosque",
+            Description = "Historical mosque",
+            Type = (Qaryati.Domain.Enums.HeritageSiteType)1,
+            Latitude = 32.2,
+            Longitude = 35.3
+        };
+
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, siteId)).ReturnsAsync(site);
+
+        var result = await _service.GetByIdAsync(villageId, siteId);
+
+        Assert.Equal(siteId, result.Id);
+        Assert.Equal(villageId, result.VillageId);
+        Assert.Equal("Old Mosque", result.Name);
+        Assert.Equal("Historical mosque", result.Description);
+        Assert.Equal(site.Latitude, result.Latitude);
+        Assert.Equal(site.Longitude, result.Longitude);
+        _repositoryMock.Verify(x => x.GetByIdAsync(villageId, siteId), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_SiteNotFound_ThrowsException()
+    {
+        int villageId = 1;
+        int siteId = 99;
+
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, siteId)).ReturnsAsync((HeritageSite?)null);
+
+        await Assert.ThrowsAsync<HeritageSiteNotFoundException>(() => _service.GetByIdAsync(villageId, siteId));
+
+        _repositoryMock.Verify(x => x.GetByIdAsync(villageId, siteId), Times.Once);
+    }
+
 }
