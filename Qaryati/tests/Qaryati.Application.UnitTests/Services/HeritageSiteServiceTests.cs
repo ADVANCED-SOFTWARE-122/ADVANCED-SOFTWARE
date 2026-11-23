@@ -10,7 +10,6 @@ using Qaryati.Domain.Heritage;
 using Qaryati.Domain.Villages;
 using FluentValidation;
 using Qaryati.Contracts.DTO.Requests.Heritage;
-using Qaryati.Contracts.DTO.Requests.Heritage;
 using Xunit;
 
 namespace Qaryati.Application.UnitTests.Services;
@@ -300,5 +299,38 @@ public class HeritageSiteServiceTests
         _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Never);
     }
 
+    [Fact]
+    public async Task DeleteAsync_SiteExists_DeletesSite()
+    {
+        int villageId = 1;
+        int siteId = 10;
+        var site = new HeritageSite
+        {
+            Id = siteId,
+            VillageId = villageId,
+            Name = "Old Mosque"
+        };
+
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, siteId)).ReturnsAsync(site);
+
+        await _service.DeleteAsync(villageId, siteId);
+
+        _repositoryMock.Verify(x => x.DeleteAsync(site), Times.Once);
+        _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_SiteNotFound_ThrowsException()
+    {
+        int villageId = 1;
+        int siteId = 99;
+
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, siteId)).ReturnsAsync((HeritageSite?)null);
+
+        await Assert.ThrowsAsync<HeritageSiteNotFoundException>(() => _service.DeleteAsync(villageId, siteId));
+
+        _repositoryMock.Verify(x => x.DeleteAsync(It.IsAny<HeritageSite>()), Times.Never);
+        _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Never);
+    }
 
 }
