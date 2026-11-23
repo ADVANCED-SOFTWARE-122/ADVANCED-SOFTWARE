@@ -8,6 +8,7 @@ using Qaryati.Application.Villages.Interfaces;
 using Qaryati.Domain.Facilities;
 using Qaryati.Domain.Villages;
 using Qaryati.Application.Validation;
+using Qaryati.Contracts.DTO.Requests.Facilities;
 using Xunit;
 
 namespace Qaryati.Application.UnitTests.Services;
@@ -105,6 +106,92 @@ public class PublicFacilityServiceTests
         await Assert.ThrowsAsync<PublicFacilityNotFoundException>(() => _service.GetByIdAsync(villageId, facilityId));
 
         _repositoryMock.Verify(x => x.GetByIdAsync(villageId, facilityId), Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateAsync_ValidRequest_CreatesFacility()
+    {
+        int villageId = 1;
+        var request = new CreatePublicFacilityRequest
+        {
+            Name = "Hospital",
+            Description = "Public hospital",
+            Type = (Qaryati.Contracts.Enums.Facilities.FacilityType)1,
+            LocationDescription = "City center",
+            Latitude = 32.2,
+            Longitude = 35.3
+        };
+
+        _villageRepositoryMock.Setup(x => x.GetByIdAsync(villageId)).ReturnsAsync(new Village { Id = villageId });
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, It.IsAny<int>()))
+            .ReturnsAsync((int v, int id) => new PublicFacility(v, request.Name, (Qaryati.Domain.Enums.FacilityType)request.Type!.Value,
+                request.Description, request.LocationDescription, request.Latitude, request.Longitude));
+
+        var result = await _service.CreateAsync(villageId, request);
+
+        Assert.Equal("Hospital", result.Name);
+        Assert.Equal("City center", result.LocationDescription);
+        Assert.Equal(32.2, result.Latitude);
+        Assert.Equal(35.3, result.Longitude);
+        Assert.Equal(villageId, result.VillageId);
+
+        _repositoryMock.Verify(x => x.AddAsync(It.IsAny<PublicFacility>()), Times.Once);
+        _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateAsync_InvalidName_ThrowsValidationException()
+    {
+        int villageId = 1;
+        var request = new CreatePublicFacilityRequest
+        {
+            Name = "",
+            Type = (Qaryati.Contracts.Enums.Facilities.FacilityType)1
+        };
+
+        _villageRepositoryMock.Setup(x => x.GetByIdAsync(villageId)).ReturnsAsync(new Village { Id = villageId });
+
+        await Assert.ThrowsAsync<FluentValidation.ValidationException>(() => _service.CreateAsync(villageId, request));
+
+        _repositoryMock.Verify(x => x.AddAsync(It.IsAny<PublicFacility>()), Times.Never);
+        _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreateAsync_InvalidCoordinates_ThrowsValidationException()
+    {
+        int villageId = 1;
+        var request = new CreatePublicFacilityRequest
+        {
+            Name = "Hospital",
+            Type = (Qaryati.Contracts.Enums.Facilities.FacilityType)1,
+            Latitude = 100,
+            Longitude = 35.3
+        };
+
+        _villageRepositoryMock.Setup(x => x.GetByIdAsync(villageId)).ReturnsAsync(new Village { Id = villageId });
+
+        await Assert.ThrowsAsync<FluentValidation.ValidationException>(() => _service.CreateAsync(villageId, request));
+
+        _repositoryMock.Verify(x => x.AddAsync(It.IsAny<PublicFacility>()), Times.Never);
+        _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreateAsync_VillageNotFound_ThrowsException()
+    {
+        int villageId = 99;
+        var request = new CreatePublicFacilityRequest
+        {
+            Name = "Hospital",
+            Type = (Qaryati.Contracts.Enums.Facilities.FacilityType)1
+        };
+
+        _villageRepositoryMock.Setup(x => x.GetByIdAsync(villageId)).ReturnsAsync((Village?)null);
+
+        await Assert.ThrowsAsync<VillageNotFoundException>(() => _service.CreateAsync(villageId, request));
+
+        _repositoryMock.Verify(x => x.AddAsync(It.IsAny<PublicFacility>()), Times.Never);
     }
 
 }
