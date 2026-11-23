@@ -31,12 +31,10 @@ public class EconomicActivityServiceTests
 
     [Fact]
     public async Task GetByVillageAsync_VillageExists_ReturnsActivities()
-    {
-        
+    {     
         int villageId = 1;
 
         var village = new Village { Id = villageId };
-
         var activities = new List<EconomicActivity>
         {
             new EconomicActivity(
@@ -46,15 +44,8 @@ public class EconomicActivityServiceTests
                 "Farming")
         };
 
-        _villageRepositoryMock
-            .Setup(x => x.GetByIdAsync(villageId))
-            .ReturnsAsync(village);
-
-        _repositoryMock
-            .Setup(x => x.GetByVillageAsync(villageId))
-            .ReturnsAsync(activities);
-
-       
+        _villageRepositoryMock.Setup(x => x.GetByIdAsync(villageId)).ReturnsAsync(village);
+        _repositoryMock.Setup(x => x.GetByVillageAsync(villageId)).ReturnsAsync(activities);     
         var result = await _service.GetByVillageAsync(villageId);
 
         
@@ -62,9 +53,7 @@ public class EconomicActivityServiceTests
         Assert.Equal("Agriculture", result[0].Name);
         Assert.Equal(villageId, result[0].VillageId);
 
-        _repositoryMock.Verify(
-            x => x.GetByVillageAsync(villageId),
-            Times.Once);
+        _repositoryMock.Verify( x => x.GetByVillageAsync(villageId),Times.Once);
     }
 
     [Fact]
@@ -73,18 +62,9 @@ public class EconomicActivityServiceTests
         
         int villageId = 1;
 
-        _villageRepositoryMock
-            .Setup(x => x.GetByIdAsync(villageId))
-            .ReturnsAsync(new Village { Id = villageId });
-
-        _repositoryMock
-            .Setup(x => x.GetByVillageAsync(villageId))
-            .ReturnsAsync(new List<EconomicActivity>());
-
-        
-        var result = await _service.GetByVillageAsync(villageId);
-
-        
+        _villageRepositoryMock.Setup(x => x.GetByIdAsync(villageId)).ReturnsAsync(new Village { Id = villageId });
+        _repositoryMock.Setup(x => x.GetByVillageAsync(villageId)).ReturnsAsync(new List<EconomicActivity>());
+        var result = await _service.GetByVillageAsync(villageId); 
         Assert.Empty(result);
     }
 
@@ -93,17 +73,45 @@ public class EconomicActivityServiceTests
     {
        
         int villageId = 99;
-
-        _villageRepositoryMock
-            .Setup(x => x.GetByIdAsync(villageId))
-            .ReturnsAsync((Village?)null);
-
-        
-        await Assert.ThrowsAsync<VillageNotFoundException>(
-            () => _service.GetByVillageAsync(villageId));
-
-        _repositoryMock.Verify(
-            x => x.GetByVillageAsync(It.IsAny<int>()),
-            Times.Never);
+        _villageRepositoryMock.Setup(x => x.GetByIdAsync(villageId)).ReturnsAsync((Village?)null);      
+        await Assert.ThrowsAsync<VillageNotFoundException>(() => _service.GetByVillageAsync(villageId));
+        _repositoryMock.Verify(x => x.GetByVillageAsync(It.IsAny<int>()),Times.Never);
     }
+
+
+    [Fact]
+    public async Task GetByIdAsync_ActivityExists_ReturnsActivity()
+    {
+        int villageId = 1;
+        int activityId = 10;
+
+        var activity = new EconomicActivity(
+            villageId, "Agriculture",
+            (Qaryati.Domain.Enums.EconomicActivityType)1, "Farming");
+
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, activityId)).ReturnsAsync(activity);
+
+        var result = await _service.GetByIdAsync(villageId, activityId);
+
+        Assert.NotNull(result);
+        Assert.Equal("Agriculture", result.Name);
+        Assert.Equal("Farming", result.Description);
+        Assert.Equal(villageId, result.VillageId);
+
+        _repositoryMock.Verify(x => x.GetByIdAsync(villageId, activityId), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_ActivityNotFound_ThrowsException()
+    {
+        int villageId = 1;
+        int activityId = 99;
+
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, activityId)).ReturnsAsync((EconomicActivity?)null);
+
+        await Assert.ThrowsAsync<EconomicActivityNotFoundException>(() => _service.GetByIdAsync(villageId, activityId));
+
+        _repositoryMock.Verify(x => x.GetByIdAsync(villageId, activityId), Times.Once);
+    }
+
 }
