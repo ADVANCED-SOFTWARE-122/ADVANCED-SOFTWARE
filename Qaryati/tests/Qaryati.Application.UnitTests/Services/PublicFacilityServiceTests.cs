@@ -72,4 +72,39 @@ public class PublicFacilityServiceTests
 
         _repositoryMock.Verify(x => x.GetByVillageAsync(It.IsAny<int>()), Times.Never);
     }
+
+    [Fact]
+    public async Task GetByIdAsync_FacilityExists_ReturnsFacility()
+    {
+        int villageId = 1, facilityId = 10;
+        var facility = new PublicFacility(villageId, "Hospital", (Qaryati.Domain.Enums.FacilityType)1,
+            "Public hospital", "City center", 32.2, 35.3);
+
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, facilityId)).ReturnsAsync(facility);
+
+        var result = await _service.GetByIdAsync(villageId, facilityId);
+
+        Assert.NotNull(result);
+        Assert.Equal("Hospital", result.Name);
+        Assert.Equal("Public hospital", result.Description);
+        Assert.Equal("City center", result.LocationDescription);
+        Assert.Equal(32.2, result.Latitude);
+        Assert.Equal(35.3, result.Longitude);
+        Assert.Equal(villageId, result.VillageId);
+
+        _repositoryMock.Verify(x => x.GetByIdAsync(villageId, facilityId), Times.Once);
+    }
+
+    [Fact]
+    public async Task GetByIdAsync_FacilityNotFound_ThrowsException()
+    {
+        int villageId = 1, facilityId = 99;
+
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, facilityId)).ReturnsAsync((PublicFacility?)null);
+
+        await Assert.ThrowsAsync<PublicFacilityNotFoundException>(() => _service.GetByIdAsync(villageId, facilityId));
+
+        _repositoryMock.Verify(x => x.GetByIdAsync(villageId, facilityId), Times.Once);
+    }
+
 }
