@@ -231,4 +231,31 @@ public class EconomicActivityServiceTests
         _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Never);
     }
 
+    [Fact]
+    public async Task DeleteAsync_ActivityExists_DeletesActivity()
+    {
+        int villageId = 1, activityId = 10;
+        var activity = new EconomicActivity(villageId, "Agriculture", (Qaryati.Domain.Enums.EconomicActivityType)1);
+
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, activityId)).ReturnsAsync(activity);
+
+        await _service.DeleteAsync(villageId, activityId);
+
+        _repositoryMock.Verify(x => x.DeleteAsync(activity), Times.Once);
+        _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ActivityNotFound_ThrowsException()
+    {
+        int villageId = 1, activityId = 99;
+
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, activityId)).ReturnsAsync((EconomicActivity?)null);
+
+        await Assert.ThrowsAsync<EconomicActivityNotFoundException>(() => _service.DeleteAsync(villageId, activityId));
+
+        _repositoryMock.Verify(x => x.DeleteAsync(It.IsAny<EconomicActivity>()), Times.Never);
+        _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Never);
+    }
+
 }
