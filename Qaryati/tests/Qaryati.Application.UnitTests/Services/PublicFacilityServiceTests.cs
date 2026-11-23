@@ -279,4 +279,31 @@ public class PublicFacilityServiceTests
         _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Never);
     }
 
+    [Fact]
+    public async Task DeleteAsync_FacilityExists_DeletesFacility()
+    {
+        int villageId = 1, facilityId = 10;
+        var facility = new PublicFacility(villageId, "Hospital", (Qaryati.Domain.Enums.FacilityType)1);
+
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, facilityId)).ReturnsAsync(facility);
+
+        await _service.DeleteAsync(villageId, facilityId);
+
+        _repositoryMock.Verify(x => x.DeleteAsync(facility), Times.Once);
+        _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_FacilityNotFound_ThrowsException()
+    {
+        int villageId = 1, facilityId = 99;
+
+        _repositoryMock.Setup(x => x.GetByIdAsync(villageId, facilityId)).ReturnsAsync((PublicFacility?)null);
+
+        await Assert.ThrowsAsync<PublicFacilityNotFoundException>(() => _service.DeleteAsync(villageId, facilityId));
+
+        _repositoryMock.Verify(x => x.DeleteAsync(It.IsAny<PublicFacility>()), Times.Never);
+        _repositoryMock.Verify(x => x.SaveChangesAsync(), Times.Never);
+    }
+
 }
