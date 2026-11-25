@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Configuration;
-using Qaryati.Application.Villages.Interfaces;
+using Moq;
 using Qaryati.Infrastructure.Storage;
-using Xunit;
 
 namespace Qaryati.Infrastructure.IntegrationTests;
 
@@ -10,9 +9,12 @@ public class VillageImageStorageTests : IDisposable
     private readonly string _directory =
         Path.Combine(Path.GetTempPath(), "qaryati-storage-" + Guid.NewGuid().ToString("N"));
 
-    private VillageImageStorage CreateStorage() => new(new ConfigurationBuilder()
-        .AddInMemoryCollection(new Dictionary<string, string?> { ["FileStorage:VillageImagesPath"] = _directory })
-        .Build());
+    private VillageImageStorage CreateStorage()
+    {
+        var configuration = new Mock<IConfiguration>();
+        configuration.Setup(c => c["FileStorage:VillageImagesPath"]).Returns(_directory);
+        return new VillageImageStorage(configuration.Object);
+    }
 
     public void Dispose()
     {
