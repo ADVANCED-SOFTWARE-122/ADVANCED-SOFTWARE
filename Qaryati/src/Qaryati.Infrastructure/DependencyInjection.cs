@@ -69,6 +69,7 @@ public static class DependencyInjection
         services.AddScoped<IHeritageSiteRepository, HeritageSiteRepository>();
         services.AddScoped<IPublicFacilityRepository, PublicFacilityRepository>();
         services.AddScoped<IEconomicActivityRepository, EconomicActivityRepository>();
+        services.AddScoped<IVillageRelationshipRepository, VillageRelationshipRepository>();
         return services;
     }
 }

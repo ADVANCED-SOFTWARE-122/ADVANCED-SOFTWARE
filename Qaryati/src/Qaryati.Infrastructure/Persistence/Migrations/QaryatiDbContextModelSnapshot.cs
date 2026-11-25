@@ -594,7 +594,8 @@ namespace Qaryati.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("RelatedVillageId");
 
-                    b.HasIndex("VillageId");
+                    b.HasIndex("VillageId", "RelatedVillageId", "Type")
+                        .IsUnique();
 
                     b.ToTable("VillageRelationships");
                 });
