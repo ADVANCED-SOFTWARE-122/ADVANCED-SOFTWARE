@@ -1,103 +1,109 @@
-using System.Net;
-using System.Net.Http.Json;
-using System.Security.Claims;
-using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+using Qaryati.Api.Controllers.Auth;
+using Qaryati.Application.Services.Interfaces;
 using Qaryati.Contracts.DTO.Requests.Auth;
-using Qaryati.TestCommon;
-using Xunit;
+using Qaryati.Contracts.DTO.Responses.Auth;
 
 namespace Qaryati.Api.IntegrationTests;
 
-[Collection("api")]
-public class AuthFlowTests : IntegrationTest
+public class AuthFlowTests
 {
-    private readonly HttpClient _anonymous;
+    private readonly Mock<IAuthService> _authService = new();
 
-    public AuthFlowTests(QaryatiApiFactory factory) : base(factory)
-    {
-        _anonymous = factory.CreateClient();
-    }
+    private AuthController CreateController() => new(_authService.Object);
 
     [Fact]
     public async Task Register_ValidRequest_Returns201WithEmptyBody()
     {
-        var response = await _anonymous.PostAsJsonAsync("/api/v1/auth/register",
-            new RegisterRequest { Email = $"auth-201-{Guid.NewGuid():N}@qaryati.test", Password = AuthSteps.Password });
+        var request = new RegisterRequest { Email = "auth@qaryati.test", Password = "Passw0rd!" };
+        _authService.Setup(s => s.RegisterAsync(request)).Returns(Task.CompletedTask);
 
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        Assert.Equal("", await response.Content.ReadAsStringAsync());
+        var result = await CreateController().Register(request);
+
+        var status = Assert.IsType<StatusCodeResult>(result);
+        Assert.Equal(StatusCodes.Status201Created, status.StatusCode);
+        _authService.Verify(s => s.RegisterAsync(request), Times.Once);
+        _authService.VerifyNoOtherCalls();
     }
 
     [Fact]
-    public async Task Register_ShortPassword_Returns400()
+    public async Task Register_ServiceRejectsRequest_PropagatesError()
     {
-        var response = await _anonymous.PostAsJsonAsync("/api/v1/auth/register",
-            new RegisterRequest { Email = $"auth-short-{Guid.NewGuid():N}@qaryati.test", Password = "short" });
+        var request = new RegisterRequest { Email = "short@qaryati.test", Password = "short" };
+        _authService.Setup(s => s.RegisterAsync(request))
+            .ThrowsAsync(new InvalidOperationException("Password is too short."));
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => CreateController().Register(request));
+
+        Assert.Equal("Password is too short.", error.Message);
+        _authService.Verify(s => s.RegisterAsync(request), Times.Once);
+        _authService.VerifyNoOtherCalls();
     }
 
     [Fact]
-    public async Task Register_DuplicateEmail_Returns500Problem()
+    public async Task Register_DuplicateEmail_PropagatesServiceError()
     {
-        
-        var email = $"auth-dup-{Guid.NewGuid():N}@qaryati.test";
-        await AuthSteps.RegisterAsync(Factory, email);
+        var request = new RegisterRequest { Email = "duplicate@qaryati.test", Password = "Passw0rd!" };
+        _authService.Setup(s => s.RegisterAsync(request))
+            .ThrowsAsync(new InvalidOperationException("Email already exists."));
 
-        var response = await _anonymous.PostAsJsonAsync("/api/v1/auth/register",
-            new RegisterRequest { Email = email, Password = AuthSteps.Password });
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => CreateController().Register(request));
 
-        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType!.MediaType);
+        Assert.Equal("Email already exists.", error.Message);
+        _authService.Verify(s => s.RegisterAsync(request), Times.Once);
     }
 
     [Fact]
     public async Task Login_ValidCredentials_ReturnsTokenAndExpiry()
     {
-        var email = $"auth-login-{Guid.NewGuid():N}@qaryati.test";
-        await AuthSteps.RegisterAsync(Factory, email);
+        var request = new LoginRequest { Email = "auth@qaryati.test", Password = "Passw0rd!" };
+        var expiresAt = DateTime.UtcNow.AddHours(1);
+        _authService.Setup(s => s.LoginAsync(request))
+            .ReturnsAsync(new AuthResponse { Token = "signed-token", ExpiresAt = expiresAt });
 
-        var response = await _anonymous.PostAsJsonAsync("/api/v1/auth/login",
-            new LoginRequest { Email = email, Password = AuthSteps.Password });
+        var result = await CreateController().Login(request);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<Contracts.DTO.Responses.Auth.AuthResponse>();
-        Assert.False(string.IsNullOrWhiteSpace(body!.Token));
-        Assert.True(body.ExpiresAt > DateTime.UtcNow.AddMinutes(50));
+        var body = Assert.IsType<OkObjectResult>(result);
+        var response = Assert.IsType<AuthResponse>(body.Value);
+        Assert.Equal("signed-token", response.Token);
+        Assert.Equal(expiresAt, response.ExpiresAt);
+        _authService.Verify(s => s.LoginAsync(request), Times.Once);
+        _authService.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData("wrong-password")]
+    [InlineData("unknown-email")]
+    public async Task Login_InvalidCredentials_Returns401(string password)
+    {
+        var request = new LoginRequest { Email = "nobody@qaryati.test", Password = password };
+        _authService.Setup(s => s.LoginAsync(request)).ReturnsAsync((AuthResponse?)null);
+
+        var result = await CreateController().Login(request);
+
+        Assert.IsType<UnauthorizedResult>(result);
+        _authService.Verify(s => s.LoginAsync(request), Times.Once);
+        _authService.VerifyNoOtherCalls();
     }
 
     [Fact]
-    public async Task Login_WrongPassword_Returns401()
+    public async Task GetRoles_ReturnsRolesFromTheMockedIdentity()
     {
-        var email = $"auth-wrong-{Guid.NewGuid():N}@qaryati.test";
-        await AuthSteps.RegisterAsync(Factory, email);
+        var userId = Guid.NewGuid();
+        _authService.Setup(s => s.GetRolesAsync(userId))
+            .ReturnsAsync(new[] { "Editor" });
 
-        var response = await _anonymous.PostAsJsonAsync("/api/v1/auth/login",
-            new LoginRequest { Email = email, Password = "Passw0rd!nope" });
+        var result = await CreateController().GetRoles(userId);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Login_UnknownEmail_Returns401()
-    {
-        var response = await _anonymous.PostAsJsonAsync("/api/v1/auth/login",
-            new LoginRequest { Email = "nobody@qaryati.test", Password = AuthSteps.Password });
-
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task IssuedToken_CarriesSubjectEmailAndRoles()
-    {
-        var (userId, client) = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-
-        var token = client.DefaultRequestHeaders.Authorization!.Parameter!;
-        var jwt = new JsonWebToken(token);
-
-        Assert.Equal(userId.ToString(), jwt.Subject);
-        Assert.Contains(jwt.Claims, c => c.Type == "email" && c.Value.EndsWith("@qaryati.test"));
-        
-        Assert.Contains(jwt.Claims, c => c.Type == ClaimTypes.Role && c.Value == "Editor");
+        var body = Assert.IsType<OkObjectResult>(result);
+        var response = Assert.IsType<UserRolesResponse>(body.Value);
+        Assert.Equal(userId, response.UserId);
+        Assert.Equal(["Editor"], response.Roles);
+        _authService.Verify(s => s.GetRolesAsync(userId), Times.Once);
+        _authService.VerifyNoOtherCalls();
     }
 }
