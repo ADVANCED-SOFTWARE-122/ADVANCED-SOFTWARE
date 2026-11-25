@@ -62,6 +62,8 @@ builder.Services.AddScoped<PublicFacilityMapper>();
 builder.Services.AddScoped<IEconomicActivityService, EconomicActivityService>();
 builder.Services.AddScoped<EconomicActivityMapper>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
+builder.Services.AddScoped<IVillageRelationshipService, VillageRelationshipService>();
+builder.Services.AddScoped<VillageRelationshipMapper>();
 var app = builder.Build();
 app.UseExceptionHandler();
 await IdentitySeeder.SeedAsync(app.Services);
