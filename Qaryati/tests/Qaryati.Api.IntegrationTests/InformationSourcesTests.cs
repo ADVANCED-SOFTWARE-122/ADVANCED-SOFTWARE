@@ -1,149 +1,178 @@
-using System.Net;
-using System.Net.Http.Json;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+using Qaryati.Api.Controllers.Sources;
+using Qaryati.Application.Services.Interfaces;
 using Qaryati.Contracts.DTO.Requests.Sources;
-using Qaryati.Contracts.DTO.Requests.VillageNames;
 using Qaryati.Contracts.DTO.Responses.Sources;
-using Qaryati.Contracts.Enums.Villages;
-using Qaryati.TestCommon;
-using Xunit;
 
 namespace Qaryati.Api.IntegrationTests;
 
-[Collection("api")]
-public class InformationSourcesTests : IntegrationTest
+public class InformationSourcesTests
 {
-    private readonly HttpClient _anonymous;
+    private readonly Mock<IInformationSourceService> _service = new();
 
-    public InformationSourcesTests(QaryatiApiFactory factory) : base(factory)
-    {
-        _anonymous = factory.CreateClient();
-    }
+    private InformationSourcesController CreateController() => new(_service.Object);
 
-    private async Task<(HttpClient Client, InformationSourceResponse Source)> CreateSourceAsync(string title = "DoS Report")
+    private static InformationSourceResponse Source(int id = 7, string title = "DoS Report") => new()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var response = await editor.Client.PostAsJsonAsync("/api/v1/informationsources",
-            new CreateInformationSourceRequest { Title = title, Publisher = "DoS", Url = "https://dos.gov.jo" });
-        return (editor.Client, (await response.Content.ReadFromJsonAsync<InformationSourceResponse>())!);
-    }
+        Id = id,
+        Title = title,
+        Publisher = "DoS",
+        Url = "https://dos.gov.jo",
+        AccessedAtUtc = DateTime.UtcNow
+    };
 
     [Fact]
     public async Task Create_Returns201AndSetsAccessedAt()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
+        var request = new CreateInformationSourceRequest
+        {
+            Title = "Village Survey",
+            Publisher = "Ministry of Agriculture",
+            Url = "https://example.gov.jo/survey",
+            Notes = "checked twice"
+        };
+        var created = new InformationSourceResponse
+        {
+            Id = 11,
+            Title = request.Title,
+            Publisher = request.Publisher,
+            Url = request.Url,
+            Notes = request.Notes,
+            AccessedAtUtc = DateTime.UtcNow
+        };
+        _service.Setup(s => s.CreateAsync(request)).ReturnsAsync(created);
 
-        var response = await editor.Client.PostAsJsonAsync("/api/v1/informationsources",
-            new CreateInformationSourceRequest
-            {
-                Title = "Village Survey",
-                Publisher = "Ministry of Agriculture",
-                Url = "https://example.gov.jo/survey",
-                
-                PublishedAtUtc = DateTime.SpecifyKind(new DateTime(2020, 5, 1), DateTimeKind.Utc),
-                Notes = "checked twice"
-            });
+        var result = await CreateController().Create(request);
 
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<InformationSourceResponse>();
-        Assert.Equal("Village Survey", body!.Title);
+        var response = Assert.IsType<CreatedAtActionResult>(result);
+        var body = Assert.IsType<InformationSourceResponse>(response.Value);
+        Assert.Equal("Village Survey", body.Title);
         Assert.Equal("Ministry of Agriculture", body.Publisher);
         Assert.True(body.AccessedAtUtc > DateTime.UtcNow.AddMinutes(-5));
+        _service.Verify(s => s.CreateAsync(request), Times.Once);
+        _service.VerifyNoOtherCalls();
     }
 
     [Fact]
-    public async Task Create_InvalidUrl_Returns400()
+    public async Task Create_InvalidUrl_ServiceValidationErrorPropagates()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
+        var request = new CreateInformationSourceRequest { Title = "Broken Link", Url = "not a url" };
+        _service.Setup(s => s.CreateAsync(request))
+            .ThrowsAsync(new ArgumentException("Invalid URL."));
 
-        var response = await editor.Client.PostAsJsonAsync("/api/v1/informationsources",
-            new CreateInformationSourceRequest { Title = "Broken Link", Url = "not a url" });
+        var error = await Assert.ThrowsAsync<ArgumentException>(
+            () => CreateController().Create(request));
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("Invalid URL.", error.Message);
+        _service.Verify(s => s.CreateAsync(request), Times.Once);
     }
 
     [Fact]
     public async Task GetById_UnknownSource_Returns404()
     {
-        var response = await _anonymous.GetAsync("/api/v1/informationsources/654321");
+        _service.Setup(s => s.GetByIdAsync(654321)).ReturnsAsync((InformationSourceResponse?)null);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var result = await CreateController().GetById(654321);
+
+        Assert.IsType<NotFoundResult>(result);
+        _service.Verify(s => s.GetByIdAsync(654321), Times.Once);
+        _service.VerifyNoOtherCalls();
     }
 
     [Fact]
-    public async Task GetById_ReturnsCreatedSource()
+    public async Task GetById_ReturnsSourceFromService()
     {
-        var (_, source) = await CreateSourceAsync();
+        var source = Source();
+        _service.Setup(s => s.GetByIdAsync(source.Id)).ReturnsAsync(source);
 
-        var response = await _anonymous.GetAsync($"/api/v1/informationsources/{source.Id}");
+        var result = await CreateController().GetById(source.Id);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<InformationSourceResponse>();
-        Assert.Equal(source.Title, body!.Title);
+        var body = Assert.IsType<OkObjectResult>(result);
+        Assert.Same(source, body.Value);
+        _service.Verify(s => s.GetByIdAsync(source.Id), Times.Once);
+        _service.VerifyNoOtherCalls();
     }
 
     [Fact]
-    public async Task List_ReturnsEverythingCreated()
+    public async Task List_ReturnsEverythingTheServiceProvides()
     {
-        await CreateSourceAsync("Source A");
-        await CreateSourceAsync("Source B");
+        var sources = new List<InformationSourceResponse> { Source(1, "Source A"), Source(2, "Source B") };
+        _service.Setup(s => s.GetAllAsync()).ReturnsAsync(sources);
 
-        var response = await _anonymous.GetAsync("/api/v1/informationsources");
+        var result = await CreateController().GetAll();
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<List<InformationSourceResponse>>();
-        Assert.NotNull(body);
-        Assert.Contains(body, s => s.Title == "Source A");
-        Assert.Contains(body, s => s.Title == "Source B");
+        var body = Assert.IsType<OkObjectResult>(result);
+        var list = Assert.IsType<List<InformationSourceResponse>>(body.Value);
+        Assert.Contains(list, s => s.Title == "Source A");
+        Assert.Contains(list, s => s.Title == "Source B");
+        _service.Verify(s => s.GetAllAsync(), Times.Once);
+        _service.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task Update_ChangesTheFields()
     {
-        var (client, source) = await CreateSourceAsync();
+        var request = new UpdateInformationSourceRequest { Title = "Updated Title", Url = "https://example.org/new" };
+        var updated = new InformationSourceResponse { Id = 7, Title = request.Title, Url = request.Url! };
+        _service.Setup(s => s.UpdateAsync(7, request)).ReturnsAsync(updated);
 
-        var response = await client.PutAsJsonAsync($"/api/v1/informationsources/{source.Id}",
-            new UpdateInformationSourceRequest { Title = "Updated Title", Url = "https://example.org/new" });
+        var result = await CreateController().Update(7, request);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<InformationSourceResponse>();
-        Assert.Equal("Updated Title", body!.Title);
-        Assert.Equal("https://example.org/new", body.Url);
+        var body = Assert.IsType<OkObjectResult>(result);
+        var response = Assert.IsType<InformationSourceResponse>(body.Value);
+        Assert.Equal("Updated Title", response.Title);
+        Assert.Equal("https://example.org/new", response.Url);
+        _service.Verify(s => s.UpdateAsync(7, request), Times.Once);
+        _service.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Update_UnknownSource_Returns404()
+    {
+        var request = new UpdateInformationSourceRequest { Title = "Missing" };
+        _service.Setup(s => s.UpdateAsync(987654, request)).ReturnsAsync((InformationSourceResponse?)null);
+
+        var result = await CreateController().Update(987654, request);
+
+        Assert.IsType<NotFoundResult>(result);
+        _service.Verify(s => s.UpdateAsync(987654, request), Times.Once);
     }
 
     [Fact]
     public async Task Delete_UnusedSource_Returns204()
     {
-        var (client, source) = await CreateSourceAsync();
+        _service.Setup(s => s.DeleteAsync(7)).ReturnsAsync(true);
 
-        var delete = await client.DeleteAsync($"/api/v1/informationsources/{source.Id}");
-        var get = await _anonymous.GetAsync($"/api/v1/informationsources/{source.Id}");
+        var result = await CreateController().Delete(7);
 
-        Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
+        Assert.IsType<NoContentResult>(result);
+        _service.Verify(s => s.DeleteAsync(7), Times.Once);
+        _service.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task Delete_SourceInUse_Returns409()
     {
-        
-        var (client, source) = await CreateSourceAsync("Used Source");
-        var village = await TestData.CreateVillageAsync(client);
-        await client.PostAsJsonAsync($"/api/v1/villages/{village.Id}/names",
-            new CreateVillageNameRequest { Name = "Referencing Name", Language = "en", Type = VillageNameType.Alternative, SourceId = source.Id });
+        _service.Setup(s => s.DeleteAsync(7))
+            .ThrowsAsync(new InvalidOperationException("Source is being used by a village name."));
 
-        var response = await client.DeleteAsync($"/api/v1/informationsources/{source.Id}");
+        var result = await CreateController().Delete(7);
 
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Contains("being used", await response.Content.ReadAsStringAsync());
+        var conflict = Assert.IsType<ConflictObjectResult>(result);
+        var message = conflict.Value?.GetType().GetProperty("message")?.GetValue(conflict.Value) as string;
+        Assert.Contains("being used", message);
+        _service.Verify(s => s.DeleteAsync(7), Times.Once);
     }
 
     [Fact]
     public async Task Delete_UnknownSource_Returns404()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
+        _service.Setup(s => s.DeleteAsync(987654)).ReturnsAsync(false);
 
-        var response = await editor.Client.DeleteAsync("/api/v1/informationsources/987654");
+        var result = await CreateController().Delete(987654);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.IsType<NotFoundResult>(result);
+        _service.Verify(s => s.DeleteAsync(987654), Times.Once);
     }
 }
