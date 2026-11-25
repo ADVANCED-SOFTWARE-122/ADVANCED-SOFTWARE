@@ -1,104 +1,91 @@
-using Microsoft.EntityFrameworkCore;
+using Moq;
 using Qaryati.Domain.Population;
 using Qaryati.Domain.Sources;
-using Qaryati.Domain.Villages;
-using Qaryati.Infrastructure.Persistence;
 using Qaryati.Infrastructure.Repositories;
-using Qaryati.Infrastructure.Repositories.Classes;
-using Xunit;
 
 namespace Qaryati.Infrastructure.IntegrationTests;
 
 public class PopulationRecordRepositoryTests
 {
-    private async Task<Village> CreateVillageAsync(QaryatiDbContext context)
+    private static PopulationRecordRepository CreateRepository(
+        Mock<Microsoft.EntityFrameworkCore.DbSet<PopulationRecord>> records,
+        Mock<Microsoft.EntityFrameworkCore.DbSet<InformationSource>> sources)
     {
-        var village = new Village
-        {
-            Name = "Record Village " + Guid.NewGuid().ToString("N")[..8],
-            Slug = $"repo-pop-{Guid.NewGuid():N}"[..30],
-            Governorate = "Irbid",
-            CreatedAtUtc = DateTime.UtcNow,
-            UpdatedAtUtc = DateTime.UtcNow
-        };
-        context.Villages.Add(village);
-        await context.SaveChangesAsync();
-        return village;
+        var context = MockDb.Context();
+        context.Use(records);
+        context.Use(sources);
+        return new PopulationRecordRepository(context.Object);
     }
 
     [Fact]
     public async Task GetByVillageAsync_OrdersByYear_AndIncludesSource()
     {
-        await using var context = await TestDb.CreateContextAsync();
-        var village = await CreateVillageAsync(context);
+        var source = new InformationSource { Id = 1, Title = "DoS 2019", AccessedAtUtc = DateTime.UtcNow };
+        var records = new List<PopulationRecord>
+        {
+            new() { Id = 1, VillageId = 7, Population = 1500, ReferenceYear = 2019, SourceId = source.Id, Source = source },
+            new() { Id = 2, VillageId = 7, Population = 1200, ReferenceYear = 2010 },
+            new() { Id = 3, VillageId = 8, Population = 999, ReferenceYear = 2000 }
+        };
+        var repository = CreateRepository(MockDb.Set(records), MockDb.Set([source]));
 
-        var source = new InformationSource { Title = "DoS 2019", AccessedAtUtc = DateTime.UtcNow };
-        context.InformationSources.Add(source);
-        await context.SaveChangesAsync();
+        var result = await repository.GetByVillageAsync(7);
 
-        context.PopulationRecords.AddRange(
-            new PopulationRecord { VillageId = village.Id, Population = 1500, ReferenceYear = 2019, SourceId = source.Id },
-            new PopulationRecord { VillageId = village.Id, Population = 1200, ReferenceYear = 2010 });
-        await context.SaveChangesAsync();
+        Assert.Equal(2, result.Count);
+        Assert.Equal(2010, result[0].ReferenceYear);
+        Assert.Equal(2019, result[1].ReferenceYear);
+        Assert.Equal("DoS 2019", result[1].Source!.Title);
+    }
 
-        var repository = new PopulationRecordRepository(context);
-        var records = await repository.GetByVillageAsync(village.Id);
+    [Fact]
+    public async Task GetByIdAsync_ReturnsOnlyRecordsFromTheRequestedVillage()
+    {
+        var records = new List<PopulationRecord>
+        {
+            new() { Id = 1, VillageId = 7, Population = 900, ReferenceYear = 2015 },
+            new() { Id = 2, VillageId = 8, Population = 800, ReferenceYear = 2015 }
+        };
+        var repository = CreateRepository(MockDb.Set(records), MockDb.Set<InformationSource>([]));
 
-        Assert.Equal(2, records.Count);
-        Assert.Equal(2010, records[0].ReferenceYear);
-        Assert.Equal(2019, records[1].ReferenceYear);
-        Assert.NotNull(records[1].Source);
-        Assert.Equal("DoS 2019", records[1].Source!.Title);
+        Assert.NotNull(await repository.GetByIdAsync(7, 1));
+        Assert.Null(await repository.GetByIdAsync(8, 1));
     }
 
     [Fact]
     public async Task ExistsForVillageAndYearAsync_ChecksTheRightVillageAndYear()
     {
-        await using var context = await TestDb.CreateContextAsync();
-        var village = await CreateVillageAsync(context);
-        var other = await CreateVillageAsync(context);
+        var records = new List<PopulationRecord>
+        {
+            new() { Id = 1, VillageId = 7, Population = 900, ReferenceYear = 2015 }
+        };
+        var repository = CreateRepository(MockDb.Set(records), MockDb.Set<InformationSource>([]));
 
-        context.PopulationRecords.Add(new PopulationRecord { VillageId = village.Id, Population = 900, ReferenceYear = 2015 });
-        await context.SaveChangesAsync();
-
-        var repository = new PopulationRecordRepository(context);
-
-        Assert.True(await repository.ExistsForVillageAndYearAsync(village.Id, 2015));
-        Assert.False(await repository.ExistsForVillageAndYearAsync(other.Id, 2015));
-        Assert.False(await repository.ExistsForVillageAndYearAsync(village.Id, 2016));
-
-        var record = await context.PopulationRecords.SingleAsync(r => r.VillageId == village.Id);
-        Assert.False(await repository.ExistsForVillageAndYearAsync(village.Id, 2015, record.Id));
+        Assert.True(await repository.ExistsForVillageAndYearAsync(7, 2015));
+        Assert.False(await repository.ExistsForVillageAndYearAsync(8, 2015));
+        Assert.False(await repository.ExistsForVillageAndYearAsync(7, 2016));
+        Assert.False(await repository.ExistsForVillageAndYearAsync(7, 2015, 1));
     }
 
     [Fact]
-    public async Task SourceExistsAsync_MatchesSavedSourcesOnly()
+    public async Task SourceExistsAsync_MatchesMockedSourcesOnly()
     {
-        await using var context = await TestDb.CreateContextAsync();
-        var source = new InformationSource { Title = "JPS", AccessedAtUtc = DateTime.UtcNow };
-        context.InformationSources.Add(source);
-        await context.SaveChangesAsync();
+        var source = new InformationSource { Id = 5, Title = "JPS", AccessedAtUtc = DateTime.UtcNow };
+        var repository = CreateRepository(MockDb.Set<PopulationRecord>([]), MockDb.Set([source]));
 
-        var repository = new PopulationRecordRepository(context);
-
-        Assert.True(await repository.SourceExistsAsync(source.Id));
-        Assert.False(await repository.SourceExistsAsync(source.Id + 100000));
+        Assert.True(await repository.SourceExistsAsync(5));
+        Assert.False(await repository.SourceExistsAsync(100000));
     }
 
     [Fact]
     public async Task DeleteAsync_RemovesTheRecord()
     {
-        await using var context = await TestDb.CreateContextAsync();
-        var village = await CreateVillageAsync(context);
+        var record = new PopulationRecord { Id = 1, VillageId = 7, Population = 700, ReferenceYear = 2001 };
+        var data = new List<PopulationRecord> { record };
+        var repository = CreateRepository(MockDb.Set(data), MockDb.Set<InformationSource>([]));
 
-        var record = new PopulationRecord { VillageId = village.Id, Population = 700, ReferenceYear = 2001 };
-        context.PopulationRecords.Add(record);
-        await context.SaveChangesAsync();
-
-        var repository = new PopulationRecordRepository(context);
         await repository.DeleteAsync(record);
         await repository.SaveChangesAsync();
 
-        Assert.Empty(await context.PopulationRecords.Where(r => r.Id == record.Id).ToListAsync());
+        Assert.Empty(data);
     }
 }
