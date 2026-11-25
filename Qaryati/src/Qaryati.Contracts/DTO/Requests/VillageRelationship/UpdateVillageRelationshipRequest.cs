@@ -1,5 +1,4 @@
-
-using Qaryati.Domain.Enums;
+using Qaryati.Contracts.Enums;
 
 namespace Qaryati.Contracts.DTO.Requests.VillageRelationships;
 

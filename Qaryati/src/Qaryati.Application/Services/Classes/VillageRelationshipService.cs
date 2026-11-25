@@ -44,8 +44,7 @@ public class VillageRelationshipService : IVillageRelationshipService
     {
         await _createValidator.ValidateAndThrowAsync(request);
         await EnsureVillageExistsAsync(villageId);
-        await ValidateRelationshipAsync(villageId, request.RelatedVillageId, request.Type);
-        var relationship = _mapper.ToEntity(villageId, request);
+await ValidateRelationshipAsync(villageId, request.RelatedVillageId, (Qaryati.Domain.Enums.VillageRelationshipType)request.Type);        var relationship = _mapper.ToEntity(villageId, request);
         await _repository.AddAsync(relationship);
         await _repository.SaveChangesAsync();
         return await GetByIdAsync(villageId, relationship.Id);
@@ -56,8 +55,7 @@ public class VillageRelationshipService : IVillageRelationshipService
         var relationship = await _repository.GetByIdAsync(villageId, id);
         if (relationship is null) throw new VillageRelationshipNotFoundException(villageId, id);
         await _updateValidator.ValidateAndThrowAsync(request);
-        await ValidateRelationshipAsync(villageId, request.RelatedVillageId, request.Type, id);
-        _mapper.UpdateEntity(relationship, request);
+await ValidateRelationshipAsync(villageId, request.RelatedVillageId, (Qaryati.Domain.Enums.VillageRelationshipType)request.Type);        _mapper.UpdateEntity(relationship, request);
         await _repository.SaveChangesAsync();
         var relatedVillage = await _villageRepository.GetByIdAsync(request.RelatedVillageId);
         var response = _mapper.ToResponse(relationship);

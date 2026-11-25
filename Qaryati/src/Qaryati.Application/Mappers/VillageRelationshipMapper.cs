@@ -2,6 +2,8 @@
 using Qaryati.Contracts.DTO.Requests.VillageRelationships;
 using Qaryati.Contracts.DTO.Responses.VillageRelationships;
 using Qaryati.Domain.Villages;
+using ContractType = Qaryati.Contracts.Enums.VillageRelationshipType;
+using DomainType = Qaryati.Domain.Enums.VillageRelationshipType;
 
 namespace Qaryati.Application.Villages.Mappers;
 
@@ -15,7 +17,7 @@ public class VillageRelationshipMapper
             VillageId = relationship.VillageId,
             RelatedVillageId = relationship.RelatedVillageId,
             RelatedVillageName = relationship.RelatedVillage?.Name ?? string.Empty,
-            Type = relationship.Type
+            Type = (ContractType)relationship.Type
         };
     }
 
@@ -25,13 +27,13 @@ public class VillageRelationshipMapper
         {
             VillageId = villageId,
             RelatedVillageId = request.RelatedVillageId,
-            Type = request.Type
+            Type = (DomainType)request.Type
         };
     }
 
     public void UpdateEntity(VillageRelationship relationship, UpdateVillageRelationshipRequest request)
     {
         relationship.RelatedVillageId = request.RelatedVillageId;
-        relationship.Type = request.Type;
+        relationship.Type = (DomainType)request.Type;
     }
 }

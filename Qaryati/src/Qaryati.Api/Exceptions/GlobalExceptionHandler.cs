@@ -54,7 +54,6 @@ PublicFacilityNotFoundException =>
 (404, "Public facility not found", exception.Message),
 EconomicActivityNotFoundException =>
 (404, "Economic activity not found", exception.Message),
-VillageNotFoundException => (404, "Village not found", exception.Message),
 VillageRelationshipNotFoundException => (404, "Village relationship not found", exception.Message),
 DuplicateVillageRelationshipException => (409, "Duplicate village relationship", exception.Message),
 _ =>
