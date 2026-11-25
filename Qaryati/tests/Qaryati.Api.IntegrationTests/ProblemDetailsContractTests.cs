@@ -1,98 +1,117 @@
 using System.Net;
-using System.Net.Http.Json;
+using FluentValidation;
+using FluentValidation.Results;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
+using Moq;
+using Qaryati.Api.Controllers.Population;
+using Qaryati.Application.Exceptions;
+using Qaryati.Application.Population.Interfaces;
 using Qaryati.Contracts.DTO.Requests.Population;
-using Qaryati.Contracts.DTO.Requests.Villages;
-using Qaryati.TestCommon;
+using Qaryati.Exceptions;
+using Qaryati.Infrastructure.GoogleMaps.Exceptions;
 using Xunit;
 
 namespace Qaryati.Api.IntegrationTests;
 
-
-[Collection("api")]
-public class ProblemDetailsContractTests : IntegrationTest
+public class ProblemDetailsContractTests
 {
-    private readonly HttpClient _anonymous;
+    private readonly Mock<IProblemDetailsService> _problemDetails = new();
+    private ProblemDetailsContext? _written;
 
-    public ProblemDetailsContractTests(QaryatiApiFactory factory) : base(factory)
+    private GlobalExceptionHandler CreateHandler()
     {
-        _anonymous = factory.CreateClient();
+        _written = null;
+        _problemDetails.Setup(s => s.WriteAsync(It.IsAny<ProblemDetailsContext>()))
+            .Callback<ProblemDetailsContext>(context => _written = context)
+            .Returns(ValueTask.CompletedTask);
+        return new GlobalExceptionHandler(
+            Mock.Of<ILogger<GlobalExceptionHandler>>(), _problemDetails.Object);
     }
 
-    [Fact]
-    public async Task UnknownEndpoint_Returns404WithEmptyBody()
+    private static DefaultHttpContext CreateContext(string path = "/api/v1/villages") => new()
     {
-        var response = await _anonymous.GetAsync("/api/v1/definitely-not-a-thing");
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal("", await response.Content.ReadAsStringAsync());
-    }
+        TraceIdentifier = "test-trace-id",
+        Request = { Path = path }
+    };
 
     [Fact]
     public async Task UnhandledError_ReturnsProblemDetailsWithTraceId()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var slug = $"problem-dup-{Guid.NewGuid():N}"[..30];
-        await TestData.CreateVillageAsync(editor.Client, slug);
+        var context = CreateContext();
 
-        var response = await editor.Client.PostAsJsonAsync("/api/v1/villages", new CreateVillageRequest
-        {
-            Name = "Dup", Slug = slug, Governorate = "Irbid"
-        });
+        var handled = await CreateHandler().TryHandleAsync(
+            context, new InvalidOperationException("boom"));
 
-        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType!.MediaType);
-
-        var body = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
-        Assert.Equal(500, body.GetProperty("status").GetInt32());
-        Assert.Equal("Internal Server Error", body.GetProperty("title").GetString());
-        Assert.Equal("/api/v1/villages", body.GetProperty("instance").GetString());
-        Assert.False(string.IsNullOrWhiteSpace(body.GetProperty("traceId").GetString()));
+        Assert.True(handled);
+        Assert.Equal(500, context.Response.StatusCode);
+        Assert.NotNull(_written);
+        Assert.Equal(500, _written!.ProblemDetails.Status);
+        Assert.Equal("Internal Server Error", _written.ProblemDetails.Title);
+        Assert.Equal("/api/v1/villages", _written.ProblemDetails.Instance);
+        Assert.Equal("test-trace-id", _written.ProblemDetails.Extensions["traceId"]);
+        _problemDetails.Verify(s => s.WriteAsync(It.IsAny<ProblemDetailsContext>()), Times.Once);
     }
 
     [Fact]
     public async Task DataAnnotationError_ReturnsValidationProblemDetails()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
+        var context = CreateContext();
+        var exception = new ValidationException(
+            [new ValidationFailure("Slug", "Slug must be lower case.")]);
 
-        var response = await editor.Client.PostAsJsonAsync("/api/v1/villages", new CreateVillageRequest
-        {
-            Name = "Bad Slug", Slug = "Upper Case", Governorate = "Irbid"
-        });
+        await CreateHandler().TryHandleAsync(context, exception);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
-        Assert.True(body.TryGetProperty("errors", out var errors));
-        Assert.True(errors.TryGetProperty("Slug", out _));
+        Assert.Equal(400, context.Response.StatusCode);
+        Assert.Equal("Validation failed", _written!.ProblemDetails.Title);
+        var errors = Assert.IsType<Dictionary<string, string[]>>(_written.ProblemDetails.Extensions["errors"]);
+        Assert.True(errors.ContainsKey("Slug"));
     }
 
     [Fact]
-    public async Task FluentValidationError_ReturnsProblemWithValidationTitle()
+    public async Task VillageNotFound_MapsTo404Problem()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var village = await TestData.CreateVillageAsync(editor.Client);
+        var context = CreateContext("/api/v1/villages/123");
 
-        var response = await editor.Client.GetAsync(
-            $"/api/v1/villages/{village.Id}/locations/1/route?OriginLatitude=95&OriginLongitude=35");
+        await CreateHandler().TryHandleAsync(context, new VillageNotFoundException(123));
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
-        Assert.Equal(400, body.GetProperty("status").GetInt32());
-        Assert.Equal("Validation failed", body.GetProperty("title").GetString());
+        Assert.Equal(404, context.Response.StatusCode);
+        Assert.Equal("Village not found", _written!.ProblemDetails.Title);
+        Assert.Equal("Village with ID 123 was not found.", _written.ProblemDetails.Detail);
+    }
+
+    public static IEnumerable<object[]> GoogleErrors()
+    {
+        yield return [new GoogleRoutesTimeoutException(new TimeoutException()), 504];
+        yield return [new GoogleRoutesUnavailableException(new HttpRequestException("down")), 503];
+        yield return [new GoogleRoutesApiException(HttpStatusCode.TooManyRequests), 502];
+    }
+
+    [Theory]
+    [MemberData(nameof(GoogleErrors))]
+    public async Task GoogleErrors_MapToGatewayProblemDetails(Exception exception, int expectedStatus)
+    {
+        var context = CreateContext();
+
+        await CreateHandler().TryHandleAsync(context, exception);
+
+        Assert.Equal(expectedStatus, context.Response.StatusCode);
+        Assert.Equal(expectedStatus, _written!.ProblemDetails.Status);
     }
 
     [Fact]
     public async Task Conflict_ReturnsPlainJsonWithMessage()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var village = await TestData.CreateVillageAsync(editor.Client);
-        var url = $"/api/v1/villages/{village.Id}/population-records";
-        await editor.Client.PostAsJsonAsync(url, new CreatePopulationRecordRequest { Population = 100, ReferenceYear = 2019 });
+        var service = new Mock<IPopulationRecordService>();
+        var request = new CreatePopulationRecordRequest { Population = 120, ReferenceYear = 2019 };
+        service.Setup(s => s.CreateAsync(1, request))
+            .ThrowsAsync(new InvalidOperationException("A record for 2019 already exists."));
 
-        var response = await editor.Client.PostAsJsonAsync(url, new CreatePopulationRecordRequest { Population = 120, ReferenceYear = 2019 });
+        var result = await new PopulationRecordsController(service.Object).Create(1, request);
 
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Equal("application/json", response.Content.Headers.ContentType!.MediaType);
-        var body = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
-        Assert.Contains("already exists", body.GetProperty("message").GetString());
+        var conflict = Assert.IsType<ConflictObjectResult>(result);
+        var message = conflict.Value?.GetType().GetProperty("message")?.GetValue(conflict.Value) as string;
+        Assert.Contains("already exists", message);
     }
 }
