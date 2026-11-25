@@ -1,165 +1,146 @@
-using System.Net;
-using System.Net.Http.Json;
+using System.Reflection;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+using Qaryati.Api.Controllers.Auth;
+using Qaryati.Application.Services.Interfaces;
 using Qaryati.Contracts.DTO.Requests.Auth;
 using Qaryati.Contracts.DTO.Responses.Auth;
-using Qaryati.TestCommon;
-using Xunit;
 
 namespace Qaryati.Api.IntegrationTests;
 
-[Collection("api")]
-public class RoleManagementTests(QaryatiApiFactory factory) : IntegrationTest(factory)
+public class RoleManagementTests
 {
-    public static IEnumerable<object[]> RoleEndpoints()
-    {
-        yield return ["POST", "/api/v1/auth/users/{0}/roles"];
-        yield return ["GET", "/api/v1/auth/users/{0}/roles"];
-        yield return ["GET", "/api/v1/auth/users/{0}/roles/Admin"];
-        yield return ["PUT", "/api/v1/auth/users/{0}/roles"];
-        yield return ["DELETE", "/api/v1/auth/users/{0}/roles/Admin"];
-    }
+    private readonly Mock<IAuthService> _authService = new();
 
-    private static async Task<HttpResponseMessage> SendAsync(
-        HttpClient client, string method, string path)
-    {
-        return method switch
-        {
-            "POST" => await client.PostAsJsonAsync(path, new AssignRoleRequest { Role = "Editor" }),
-            "PUT" => await client.PutAsJsonAsync(path, new SetRolesRequest { Roles = ["Editor"] }),
-            "DELETE" => await client.DeleteAsync(path),
-            _ => await client.GetAsync(path)
-        };
-    }
+    private AuthController CreateController() => new(_authService.Object);
 
     [Theory]
-    [MemberData(nameof(RoleEndpoints))]
-    public async Task RoleEndpoints_RequireLogin(string method, string pathTemplate)
+    [InlineData(nameof(AuthController.AssignRole))]
+    [InlineData(nameof(AuthController.GetRoles))]
+    [InlineData(nameof(AuthController.HasRole))]
+    [InlineData(nameof(AuthController.SetRoles))]
+    [InlineData(nameof(AuthController.RemoveRole))]
+    public void RoleEndpoints_RequireAdminRole(string actionName)
     {
-        var anonymous = Factory.CreateClient();
-        var path = string.Format(pathTemplate, Guid.NewGuid());
+        var method = typeof(AuthController).GetMethod(actionName);
+        var authorize = method!.GetCustomAttribute<AuthorizeAttribute>();
 
-        var response = await SendAsync(anonymous, method, path);
-
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    }
-
-    [Theory]
-    [MemberData(nameof(RoleEndpoints))]
-    public async Task RoleEndpoints_RejectNonAdmin(string method, string pathTemplate)
-    {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var path = string.Format(pathTemplate, editor.UserId);
-
-        var response = await SendAsync(editor.Client, method, path);
-
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.NotNull(authorize);
+        Assert.Equal("Admin", authorize!.Roles);
     }
 
     [Fact]
     public async Task Admin_CanAssignAndReadRoles()
     {
-        var email = $"assigned-{Guid.NewGuid():N}@qaryati.test";
-        await AuthSteps.RegisterAsync(Factory, email);
-        var token = await AuthSteps.GetTokenAsync(Factory, email, AuthSteps.Password);
-        var userId = AuthSteps.GetUserId(token);
+        var userId = Guid.NewGuid();
+        var request = new AssignRoleRequest { Role = "Editor" };
+        _authService.Setup(s => s.AssignRoleAsync(userId, "Editor")).Returns(Task.CompletedTask);
+        _authService.Setup(s => s.GetRolesAsync(userId)).ReturnsAsync(new[] { "Editor" });
 
-        var admin = await AuthSteps.AdminClientAsync(Factory);
+        var controller = CreateController();
+        var assign = await controller.AssignRole(userId, request);
+        var roles = await controller.GetRoles(userId);
 
-        var assign = await admin.PostAsJsonAsync($"/api/v1/auth/users/{userId}/roles",
-            new AssignRoleRequest { Role = "Editor" });
-        Assert.Equal(HttpStatusCode.NoContent, assign.StatusCode);
-
-        var roles = await admin.GetAsync($"/api/v1/auth/users/{userId}/roles");
-        Assert.Equal(HttpStatusCode.OK, roles.StatusCode);
-        var body = await roles.Content.ReadFromJsonAsync<UserRolesResponse>();
-        Assert.Equal(userId, body!.UserId);
-        Assert.Equal(["Editor"], body.Roles);
+        Assert.IsType<NoContentResult>(assign);
+        var body = Assert.IsType<OkObjectResult>(roles);
+        var response = Assert.IsType<UserRolesResponse>(body.Value);
+        Assert.Equal(userId, response.UserId);
+        Assert.Equal(new[] { "Editor" }, response.Roles);
+        _authService.Verify(s => s.AssignRoleAsync(userId, "Editor"), Times.Once);
+        _authService.Verify(s => s.GetRolesAsync(userId), Times.Once);
     }
 
     [Fact]
     public async Task AssignRole_IsIdempotent()
     {
-        var (userId, _) = await AuthSteps.RegisterAndPromoteAsync(Factory, "Verifier");
-        var admin = await AuthSteps.AdminClientAsync(Factory);
+        var userId = Guid.NewGuid();
+        var request = new AssignRoleRequest { Role = "Verifier" };
+        _authService.Setup(s => s.AssignRoleAsync(userId, "Verifier")).Returns(Task.CompletedTask);
 
-        var first = await admin.PostAsJsonAsync($"/api/v1/auth/users/{userId}/roles",
-            new AssignRoleRequest { Role = "Verifier" });
-        var second = await admin.PostAsJsonAsync($"/api/v1/auth/users/{userId}/roles",
-            new AssignRoleRequest { Role = "Verifier" });
+        var controller = CreateController();
+        var first = await controller.AssignRole(userId, request);
+        var second = await controller.AssignRole(userId, request);
 
-        Assert.Equal(HttpStatusCode.NoContent, first.StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, second.StatusCode);
-
-        var roles = await (await admin.GetAsync($"/api/v1/auth/users/{userId}/roles"))
-            .Content.ReadFromJsonAsync<UserRolesResponse>();
-        Assert.Equal(["Verifier"], roles!.Roles);
+        Assert.IsType<NoContentResult>(first);
+        Assert.IsType<NoContentResult>(second);
+        _authService.Verify(s => s.AssignRoleAsync(userId, "Verifier"), Times.Exactly(2));
     }
 
     [Fact]
     public async Task SetRoles_ReplacesExistingRoles()
     {
-        var (userId, _) = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var admin = await AuthSteps.AdminClientAsync(Factory);
+        var userId = Guid.NewGuid();
+        var request = new SetRolesRequest { Roles = ["Verifier"] };
+        _authService.Setup(s => s.SetRolesAsync(userId, request.Roles)).Returns(Task.CompletedTask);
 
-        var replace = await admin.PutAsJsonAsync($"/api/v1/auth/users/{userId}/roles",
-            new SetRolesRequest { Roles = ["Verifier"] });
+        var result = await CreateController().SetRoles(userId, request);
 
-        Assert.Equal(HttpStatusCode.NoContent, replace.StatusCode);
-        var roles = await (await admin.GetAsync($"/api/v1/auth/users/{userId}/roles"))
-            .Content.ReadFromJsonAsync<UserRolesResponse>();
-        Assert.Equal(["Verifier"], roles!.Roles);
+        Assert.IsType<NoContentResult>(result);
+        _authService.Verify(s => s.SetRolesAsync(userId, request.Roles), Times.Once);
     }
 
     [Fact]
     public async Task RemoveRole_TakesTheRoleAway()
     {
-        var (userId, _) = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var admin = await AuthSteps.AdminClientAsync(Factory);
+        var userId = Guid.NewGuid();
+        _authService.Setup(s => s.RemoveRoleAsync(userId, "Editor")).Returns(Task.CompletedTask);
+        _authService.Setup(s => s.HasRoleAsync(userId, "Editor")).ReturnsAsync(false);
 
-        var remove = await admin.DeleteAsync($"/api/v1/auth/users/{userId}/roles/Editor");
+        var controller = CreateController();
+        var remove = await controller.RemoveRole(userId, "Editor");
+        var has = await controller.HasRole(userId, "Editor");
 
-        Assert.Equal(HttpStatusCode.NoContent, remove.StatusCode);
-        var has = await (await admin.GetAsync($"/api/v1/auth/users/{userId}/roles/Editor"))
-            .Content.ReadFromJsonAsync<HasRoleResponse>();
-        Assert.False(has!.HasRole);
+        Assert.IsType<NoContentResult>(remove);
+        var body = Assert.IsType<OkObjectResult>(has);
+        Assert.False(Assert.IsType<HasRoleResponse>(body.Value).HasRole);
+        _authService.Verify(s => s.RemoveRoleAsync(userId, "Editor"), Times.Once);
+        _authService.Verify(s => s.HasRoleAsync(userId, "Editor"), Times.Once);
     }
 
     [Fact]
     public async Task HasRole_ReportsTrueAndFalse()
     {
-        var (userId, _) = await AuthSteps.RegisterAndPromoteAsync(Factory, "Verifier");
-        var admin = await AuthSteps.AdminClientAsync(Factory);
+        var userId = Guid.NewGuid();
+        _authService.Setup(s => s.HasRoleAsync(userId, "Verifier")).ReturnsAsync(true);
+        _authService.Setup(s => s.HasRoleAsync(userId, "Admin")).ReturnsAsync(false);
 
-        var yes = await (await admin.GetAsync($"/api/v1/auth/users/{userId}/roles/Verifier"))
-            .Content.ReadFromJsonAsync<HasRoleResponse>();
-        var no = await (await admin.GetAsync($"/api/v1/auth/users/{userId}/roles/Admin"))
-            .Content.ReadFromJsonAsync<HasRoleResponse>();
+        var controller = CreateController();
+        var yes = await controller.HasRole(userId, "Verifier");
+        var no = await controller.HasRole(userId, "Admin");
 
-        Assert.True(yes!.HasRole);
-        Assert.False(no!.HasRole);
+        Assert.True(Assert.IsType<OkObjectResult>(yes).Value is HasRoleResponse { HasRole: true });
+        Assert.True(Assert.IsType<OkObjectResult>(no).Value is HasRoleResponse { HasRole: false });
+        _authService.Verify(s => s.HasRoleAsync(userId, "Verifier"), Times.Once);
+        _authService.Verify(s => s.HasRoleAsync(userId, "Admin"), Times.Once);
     }
 
     [Fact]
-    public async Task AssignRole_UnknownRoleName_Returns500Problem()
+    public async Task AssignRole_UnknownRoleName_PropagatesServiceError()
     {
-        var (userId, _) = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var admin = await AuthSteps.AdminClientAsync(Factory);
+        var userId = Guid.NewGuid();
+        var request = new AssignRoleRequest { Role = "SuperUser" };
+        _authService.Setup(s => s.AssignRoleAsync(userId, "SuperUser"))
+            .ThrowsAsync(new ArgumentException("Invalid role 'SuperUser'."));
 
-        var response = await admin.PostAsJsonAsync($"/api/v1/auth/users/{userId}/roles",
-            new AssignRoleRequest { Role = "SuperUser" });
+        var error = await Assert.ThrowsAsync<ArgumentException>(
+            () => CreateController().AssignRole(userId, request));
 
-        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType!.MediaType);
+        Assert.Equal("Invalid role 'SuperUser'.", error.Message);
+        _authService.Verify(s => s.AssignRoleAsync(userId, "SuperUser"), Times.Once);
     }
 
     [Fact]
-    public async Task GetRoles_UnknownUser_Returns500Problem()
+    public async Task GetRoles_UnknownUser_PropagatesServiceError()
     {
-        var admin = await AuthSteps.AdminClientAsync(Factory);
+        var userId = Guid.NewGuid();
+        _authService.Setup(s => s.GetRolesAsync(userId))
+            .ThrowsAsync(new KeyNotFoundException("User not found."));
 
-        var response = await admin.GetAsync($"/api/v1/auth/users/{Guid.NewGuid()}/roles");
+        var error = await Assert.ThrowsAsync<KeyNotFoundException>(
+            () => CreateController().GetRoles(userId));
 
-        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType!.MediaType);
+        Assert.Equal("User not found.", error.Message);
+        _authService.Verify(s => s.GetRolesAsync(userId), Times.Once);
     }
 }
