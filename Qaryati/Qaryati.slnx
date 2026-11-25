@@ -14,6 +14,5 @@
     <Project Path="tests/Qaryati.ArchitectureTests/Qaryati.ArchitectureTests.csproj" />
     <Project Path="tests/Qaryati.Domain.UnitTests/Qaryati.Domain.UnitTests.csproj" />
     <Project Path="tests/Qaryati.Infrastructure.IntegrationTests/Qaryati.Infrastructure.IntegrationTests.csproj" />
-    <Project Path="tests/Qaryati.TestCommon/Qaryati.TestCommon.csproj" />
   </Folder>
 </Solution>
