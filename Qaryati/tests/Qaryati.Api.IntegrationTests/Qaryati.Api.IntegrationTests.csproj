@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Qaryati.Api\Qaryati.csproj" />
+    <ProjectReference Include="..\Qaryati.TestCommon\Qaryati.TestCommon.csproj" />
   </ItemGroup>
 
 </Project>
