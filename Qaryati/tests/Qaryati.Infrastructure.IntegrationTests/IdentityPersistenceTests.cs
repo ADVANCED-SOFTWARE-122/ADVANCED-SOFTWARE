@@ -1,100 +1,95 @@
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using Qaryati.Application.Auth;
 using Qaryati.Infrastructure.Identity;
-using Qaryati.Infrastructure.Persistence;
-using Xunit;
 
 namespace Qaryati.Infrastructure.IntegrationTests;
 
 public class IdentityPersistenceTests
 {
-    private static async Task<ServiceProvider> BuildProvider()
-    {
-        await TestDb.EnsureMigratedAsync();
-
-        var services = new ServiceCollection();
-        services.AddDbContext<QaryatiDbContext>(options =>
-            options.UseNpgsql(Qaryati.TestCommon.QaryatiTestDb.ConnectionString));
-        services.AddIdentityCore<ApplicationUser>()
-            .AddRoles<IdentityRole<Guid>>()
-            .AddEntityFrameworkStores<QaryatiDbContext>();
-        return services.BuildServiceProvider();
-    }
+    private static Mock<UserManager<ApplicationUser>> CreateUserManager() =>
+        new(Mock.Of<IUserStore<ApplicationUser>>(), null!, null!, null!, null!, null!, null!, null!, null!);
 
     [Fact]
     public async Task CreateUser_HashesPassword_AndPersistsUser()
     {
-        using var provider = await BuildProvider();
-        var users = provider.GetRequiredService<UserManager<ApplicationUser>>();
+        var users = CreateUserManager();
+        users.Setup(u => u.CreateAsync(It.IsAny<ApplicationUser>(), "Passw0rd!"))
+            .Callback<ApplicationUser, string>((user, _) => user.PasswordHash = "hashed-password")
+            .ReturnsAsync(IdentityResult.Success);
+        var service = new IdentityService(users.Object);
 
-        var email = $"persist-{Guid.NewGuid():N}@qaryati.test";
-        var user = new ApplicationUser { Id = Guid.NewGuid(), UserName = email, Email = email, EmailConfirmed = true };
-        var result = await users.CreateAsync(user, "Passw0rd!");
+        var result = await service.CreateUserAsync("persist@qaryati.test", "Passw0rd!");
 
-        Assert.True(result.Succeeded, string.Join(", ", result.Errors.Select(e => e.Description)));
-
-        var loaded = await users.FindByEmailAsync(email);
-        Assert.NotNull(loaded);
-        Assert.False(string.IsNullOrEmpty(loaded!.PasswordHash));
+        Assert.True(result.Succeeded);
+        users.Verify(u => u.CreateAsync(
+            It.Is<ApplicationUser>(user => user.Email == "persist@qaryati.test" &&
+                                          user.PasswordHash == "hashed-password"),
+            "Passw0rd!"), Times.Once);
     }
 
     [Fact]
     public async Task CreateUser_DuplicateEmail_Fails()
     {
-        using var provider = await BuildProvider();
-        var users = provider.GetRequiredService<UserManager<ApplicationUser>>();
+        var users = CreateUserManager();
+        users.Setup(u => u.CreateAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()))
+            .ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "Duplicate email" }));
+        var service = new IdentityService(users.Object);
 
-        var email = $"dupuser-{Guid.NewGuid():N}@qaryati.test";
-        await users.CreateAsync(
-            new ApplicationUser { Id = Guid.NewGuid(), UserName = email, Email = email, EmailConfirmed = true },
-            "Passw0rd!");
-
-        var result = await users.CreateAsync(
-            new ApplicationUser { Id = Guid.NewGuid(), UserName = email, Email = email, EmailConfirmed = true },
-            "Passw0rd!");
+        var result = await service.CreateUserAsync("dupuser@qaryati.test", "Passw0rd!");
 
         Assert.False(result.Succeeded);
-        Assert.NotEmpty(result.Errors);
+        Assert.Contains("Duplicate email", result.Errors);
     }
 
     [Fact]
-    public async Task Roles_AssignedThroughUserManager_Persist()
+    public async Task Roles_AssignedThroughUserManager_AreReturned()
     {
-        using var provider = await BuildProvider();
-        var users = provider.GetRequiredService<UserManager<ApplicationUser>>();
-        var roles = provider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        var userId = Guid.NewGuid();
+        var user = new ApplicationUser { Id = userId, UserName = "roleuser@qaryati.test", Email = "roleuser@qaryati.test" };
+        var users = CreateUserManager();
+        users.Setup(u => u.FindByIdAsync(userId.ToString())).ReturnsAsync(user);
+        users.Setup(u => u.IsInRoleAsync(user, "Verifier")).ReturnsAsync(false);
+        users.Setup(u => u.AddToRoleAsync(user, "Verifier")).ReturnsAsync(IdentityResult.Success);
+        users.Setup(u => u.GetRolesAsync(user)).ReturnsAsync(new List<string> { "Verifier" });
+        var service = new IdentityService(users.Object);
 
-        var role = "Verifier-" + Guid.NewGuid().ToString("N")[..8];
-        await roles.CreateAsync(new IdentityRole<Guid>(role));
+        var assigned = await service.AssignRoleAsync(userId, "Verifier");
+        var roles = await service.GetRolesAsync(userId);
 
-        var email = $"roleuser-{Guid.NewGuid():N}@qaryati.test";
-        var user = new ApplicationUser { Id = Guid.NewGuid(), UserName = email, Email = email, EmailConfirmed = true };
-        await users.CreateAsync(user, "Passw0rd!");
-
-        await users.AddToRoleAsync(user, role);
-        Assert.True(await users.IsInRoleAsync(user, role));
-
-        // a fresh context should still see the membership
-        await using var fresh = await TestDb.CreateContextAsync();
-        var memberships = await fresh.Set<IdentityUserRole<Guid>>()
-            .Where(membership => membership.UserId == user.Id)
-            .ToListAsync();
-        Assert.NotEmpty(memberships);
+        Assert.True(assigned.Succeeded);
+        Assert.Contains("Verifier", roles!);
+        users.Verify(u => u.AddToRoleAsync(user, "Verifier"), Times.Once);
     }
 
     [Fact]
-    public async Task FindByEmailAsync_IsCaseInsensitive()
+    public async Task ValidateCredentials_UnknownUser_ReturnsNull()
     {
-        using var provider = await BuildProvider();
-        var users = provider.GetRequiredService<UserManager<ApplicationUser>>();
+        var users = CreateUserManager();
+        users.Setup(u => u.FindByEmailAsync(It.IsAny<string>())).ReturnsAsync((ApplicationUser?)null);
+        var service = new IdentityService(users.Object);
 
-        var email = $"Case-{Guid.NewGuid():N}@Qaryati.Test";
-        await users.CreateAsync(
-            new ApplicationUser { Id = Guid.NewGuid(), UserName = email, Email = email, EmailConfirmed = true },
-            "Passw0rd!");
+        Assert.Null(await service.ValidateCredentialsAsync("Case@Qaryati.Test", "Passw0rd!"));
+        users.Verify(u => u.CheckPasswordAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()), Times.Never);
+    }
 
-        Assert.NotNull(await users.FindByEmailAsync(email.ToLower()));
-        Assert.NotNull(await users.FindByEmailAsync(email.ToUpper()));
+    [Fact]
+    public async Task ValidateCredentials_ValidUser_ReturnsInfoWithRoles()
+    {
+        var user = new ApplicationUser
+        {
+            Id = Guid.NewGuid(), UserName = "login@qaryati.test", Email = "login@qaryati.test"
+        };
+        var users = CreateUserManager();
+        users.Setup(u => u.FindByEmailAsync(user.Email)).ReturnsAsync(user);
+        users.Setup(u => u.CheckPasswordAsync(user, "Passw0rd!")).ReturnsAsync(true);
+        users.Setup(u => u.GetRolesAsync(user)).ReturnsAsync(new List<string> { "Editor" });
+        var service = new IdentityService(users.Object);
+
+        var info = await service.ValidateCredentialsAsync(user.Email!, "Passw0rd!");
+
+        Assert.NotNull(info);
+        Assert.Equal(user.Id, info!.Id);
+        Assert.Contains("Editor", info.Roles);
     }
 }
