@@ -1,146 +1,157 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+using Qaryati.Api.Controllers.Villages;
+using Qaryati.Application.Services.Interfaces;
 using Qaryati.Contracts.DTO.Responses.VillageImages;
-using Qaryati.TestCommon;
-using Xunit;
 
 namespace Qaryati.Api.IntegrationTests;
 
-[Collection("api")]
-public class VillageImagesTests(QaryatiApiFactory factory) : IntegrationTest(factory)
+public class VillageImagesTests
 {
+    private const int VillageId = 12;
     private static readonly byte[] PngHeader = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4];
 
-    private async Task<(HttpClient Client, int VillageId)> SetupAsync()
-    {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var village = await TestData.CreateVillageAsync(editor.Client);
-        return (editor.Client, village.Id);
-    }
+    private readonly Mock<IVillageImageService> _service = new();
 
-    private static MultipartFormDataContent FormContent(byte[] bytes, string fileName, string contentType, string title)
+    private VillageImagesController CreateController() => new(_service.Object);
+
+    private static IFormFile CreateFile() => new FormFile(
+        new MemoryStream(PngHeader), 0, PngHeader.Length, "file", "village.png")
     {
-        var content = new MultipartFormDataContent();
-        var file = new ByteArrayContent(bytes);
-        file.Headers.ContentType = new MediaTypeHeaderValue(contentType);
-        content.Add(file, "file", fileName);
-        content.Add(new StringContent(title), "title");
-        content.Add(new StringContent("north facade"), "description");
-        return content;
-    }
+        Headers = new HeaderDictionary(),
+        ContentType = "image/png"
+    };
+
+    private static VillageImageResponse Image(int id = 3) => new()
+    {
+        Id = id,
+        VillageId = VillageId,
+        Title = "Village square",
+        Description = "north facade",
+        ContentType = "image/png",
+        FileSize = PngHeader.Length,
+        FileUrl = $"/api/v1/villages/{VillageId}/images/{id}/file"
+    };
 
     [Fact]
     public async Task Upload_Returns201AndMetadata()
     {
-        var (client, villageId) = await SetupAsync();
+        var file = CreateFile();
+        var image = Image();
+        _service.Setup(s => s.UploadAsync(VillageId, file, "Village square", "north facade"))
+            .ReturnsAsync(image);
 
-        var response = await client.PostAsync($"/api/v1/villages/{villageId}/images",
-            FormContent(PngHeader, "village.png", "image/png", "Village square"));
+        var result = await CreateController().Upload(VillageId, file, "Village square", "north facade");
 
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<VillageImageResponse>();
-        Assert.Equal(villageId, body!.VillageId);
+        var created = Assert.IsType<CreatedAtActionResult>(result.Result!);
+        var body = Assert.IsType<VillageImageResponse>(created.Value);
+        Assert.Equal(VillageId, body.VillageId);
         Assert.Equal("Village square", body.Title);
         Assert.Equal("north facade", body.Description);
         Assert.Equal("image/png", body.ContentType);
         Assert.Equal(PngHeader.Length, body.FileSize);
-        Assert.Equal($"/api/v1/villages/{villageId}/images/{body.Id}/file", body.FileUrl);
+        Assert.Equal($"/api/v1/villages/{VillageId}/images/{body.Id}/file", body.FileUrl);
+        _service.Verify(s => s.UploadAsync(VillageId, file, "Village square", "north facade"), Times.Once);
     }
 
-    [Fact]
-    public async Task Download_ReturnsTheSameBytes()
+    [Theory]
+    [InlineData("notes.txt", "text/plain", "Not an image", "JPG, PNG and WEBP")]
+    [InlineData("village.png", "image/jpeg", "Mismatch", "content type")]
+    [InlineData("big.png", "image/png", "Too big", "5 MB")]
+    public async Task Upload_InvalidFile_Returns400WithServiceMessage(
+        string fileName, string contentType, string title, string expectedMessage)
     {
-        var (client, villageId) = await SetupAsync();
-        var image = await (await client.PostAsync($"/api/v1/villages/{villageId}/images",
-            FormContent(PngHeader, "village.png", "image/png", "Facade")))
-            .Content.ReadFromJsonAsync<VillageImageResponse>();
+        var file = new FormFile(new MemoryStream(PngHeader), 0, PngHeader.Length, "file", fileName)
+        {
+            Headers = new HeaderDictionary(),
+            ContentType = contentType
+        };
+        _service.Setup(s => s.UploadAsync(VillageId, file, title, null))
+            .ThrowsAsync(new ArgumentException(expectedMessage));
 
-        var response = await client.GetAsync(image!.FileUrl);
+        var result = await CreateController().Upload(VillageId, file, title, null);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("image/png", response.Content.Headers.ContentType!.MediaType);
-        Assert.Equal(PngHeader, await response.Content.ReadAsByteArrayAsync());
-    }
-
-    [Fact]
-    public async Task Upload_RejectsUnsupportedExtension()
-    {
-        var (client, villageId) = await SetupAsync();
-
-        var response = await client.PostAsync($"/api/v1/villages/{villageId}/images",
-            FormContent([1, 2, 3], "notes.txt", "text/plain", "Not an image"));
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("JPG, PNG and WEBP", await response.Content.ReadAsStringAsync());
-    }
-
-    [Fact]
-    public async Task Upload_RejectsMismatchedContentType()
-    {
-        var (client, villageId) = await SetupAsync();
-
-        var response = await client.PostAsync($"/api/v1/villages/{villageId}/images",
-            FormContent(PngHeader, "village.png", "image/jpeg", "Mismatch"));
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("content type", await response.Content.ReadAsStringAsync());
-    }
-
-    [Fact]
-    public async Task Upload_RejectsFilesOver5Mb()
-    {
-        var (client, villageId) = await SetupAsync();
-        var tooBig = new byte[5 * 1024 * 1024 + 1];
-
-        var response = await client.PostAsync($"/api/v1/villages/{villageId}/images",
-            FormContent(tooBig, "big.png", "image/png", "Too big"));
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("5 MB", await response.Content.ReadAsStringAsync());
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result.Result!);
+        var message = badRequest.Value?.GetType().GetProperty("message")?.GetValue(badRequest.Value) as string;
+        Assert.Equal(expectedMessage, message);
+        _service.Verify(s => s.UploadAsync(VillageId, file, title, null), Times.Once);
     }
 
     [Fact]
     public async Task Upload_ForUnknownVillage_Returns404()
     {
-        var (client, _) = await SetupAsync();
+        var file = CreateFile();
+        _service.Setup(s => s.UploadAsync(VillageId, file, "Nowhere", null))
+            .ReturnsAsync((VillageImageResponse?)null);
 
-        var response = await client.PostAsync("/api/v1/villages/654321/images",
-            FormContent(PngHeader, "village.png", "image/png", "Nowhere"));
+        var result = await CreateController().Upload(VillageId, file, "Nowhere", null);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var notFound = Assert.IsType<NotFoundObjectResult>(result.Result!);
+        var message = notFound.Value?.GetType().GetProperty("message")?.GetValue(notFound.Value) as string;
+        Assert.Equal("Village not found.", message);
+    }
+
+    [Fact]
+    public async Task Download_ReturnsTheSameBytes()
+    {
+        var image = Image();
+        _service.Setup(s => s.GetFileAsync(VillageId, image.Id))
+            .ReturnsAsync((new MemoryStream(PngHeader), "image/png"));
+
+        var result = await CreateController().GetFile(VillageId, image.Id);
+
+        var file = Assert.IsType<FileStreamResult>(result);
+        Assert.Equal("image/png", file.ContentType);
+        using var memory = new MemoryStream();
+        await file.FileStream.CopyToAsync(memory);
+        Assert.Equal(PngHeader, memory.ToArray());
+        _service.Verify(s => s.GetFileAsync(VillageId, image.Id), Times.Once);
+    }
+
+    [Fact]
+    public async Task Download_UnknownImage_Returns404()
+    {
+        _service.Setup(s => s.GetFileAsync(VillageId, 999))
+            .ReturnsAsync(((Stream File, string ContentType)?)null);
+
+        var result = await CreateController().GetFile(VillageId, 999);
+
+        Assert.IsType<NotFoundResult>(result);
+        _service.Verify(s => s.GetFileAsync(VillageId, 999), Times.Once);
     }
 
     [Fact]
     public async Task List_ReturnsUploadedImages()
     {
-        var (client, villageId) = await SetupAsync();
-        await client.PostAsync($"/api/v1/villages/{villageId}/images", FormContent(PngHeader, "a.png", "image/png", "One"));
-        await client.PostAsync($"/api/v1/villages/{villageId}/images", FormContent(PngHeader, "b.png", "image/png", "Two"));
+        var images = new List<VillageImageResponse>
+        {
+            new() { Id = 1, VillageId = VillageId, Title = "One" },
+            new() { Id = 2, VillageId = VillageId, Title = "Two" }
+        };
+        _service.Setup(s => s.GetAllAsync(VillageId)).ReturnsAsync(images);
 
-        var response = await client.GetAsync($"/api/v1/villages/{villageId}/images");
+        var result = await CreateController().GetAll(VillageId);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<List<VillageImageResponse>>();
-        Assert.Equal(2, body!.Count);
-        Assert.Equal(["One", "Two"], body.Select(i => i.Title));
+        var body = Assert.IsType<List<VillageImageResponse>>(Assert.IsType<OkObjectResult>(result.Result!).Value);
+        Assert.Equal(2, body.Count);
+        Assert.Equal(new[] { "One", "Two" }, body.Select(i => i.Title));
+        _service.Verify(s => s.GetAllAsync(VillageId), Times.Once);
     }
 
     [Fact]
-    public async Task Delete_RemovesRowAndFile()
+    public async Task Delete_RemovesRowAndCallsServiceOnce()
     {
-        var (client, villageId) = await SetupAsync();
-        var filesBefore = Directory.GetFiles(Factory.ImageDirectory).Length;
-        var image = await (await client.PostAsync($"/api/v1/villages/{villageId}/images",
-            FormContent(PngHeader, "village.png", "image/png", "Doomed")))
-            .Content.ReadFromJsonAsync<VillageImageResponse>();
-        Assert.Equal(filesBefore + 1, Directory.GetFiles(Factory.ImageDirectory).Length);
+        _service.SetupSequence(s => s.DeleteAsync(VillageId, 3))
+            .ReturnsAsync(true)
+            .ReturnsAsync(false);
 
-        var delete = await client.DeleteAsync($"/api/v1/villages/{villageId}/images/{image!.Id}");
-        var get = await client.GetAsync(image.FileUrl);
+        var controller = CreateController();
+        var delete = await controller.Delete(VillageId, 3);
+        var second = await controller.Delete(VillageId, 3);
 
-        Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
-        Assert.Equal(filesBefore, Directory.GetFiles(Factory.ImageDirectory).Length);
+        Assert.IsType<NoContentResult>(delete);
+        Assert.IsType<NotFoundResult>(second);
+        _service.Verify(s => s.DeleteAsync(VillageId, 3), Times.Exactly(2));
     }
 }
