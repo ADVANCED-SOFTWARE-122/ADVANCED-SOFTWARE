@@ -83,7 +83,7 @@ public class MigrationTests
             .OfType<CreateIndexOperation>()
             .Single(operation => operation.Name == "IX_VillageRelationships_VillageId_RelatedVillageId_Type");
 
-        Assert.Equal(["VillageId", "RelatedVillageId", "Type"], index.Columns);
+        Assert.Equal(new[] { "VillageId", "RelatedVillageId", "Type" }, index.Columns);
         Assert.True(index.IsUnique);
     }
 }
