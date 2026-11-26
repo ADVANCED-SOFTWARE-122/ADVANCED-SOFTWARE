@@ -8,9 +8,6 @@ using Qaryati.Infrastructure.Persistence;
 
 namespace Qaryati.Infrastructure.IntegrationTests;
 
-/// <summary>
-/// Moq helpers that let repository tests run without a real database provider.
-/// </summary>
 internal static class MockDb
 {
     public static Mock<DbSet<T>> Set<T>(List<T> data) where T : class
