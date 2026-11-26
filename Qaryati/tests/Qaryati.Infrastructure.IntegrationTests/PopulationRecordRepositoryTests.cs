@@ -27,7 +27,7 @@ public class PopulationRecordRepositoryTests
             new() { Id = 2, VillageId = 7, Population = 1200, ReferenceYear = 2010 },
             new() { Id = 3, VillageId = 8, Population = 999, ReferenceYear = 2000 }
         };
-        var repository = CreateRepository(MockDb.Set(records), MockDb.Set([source]));
+        var repository = CreateRepository(MockDb.Set(records), MockDb.Set(new List<InformationSource> { source }));
 
         var result = await repository.GetByVillageAsync(7);
 
@@ -45,7 +45,7 @@ public class PopulationRecordRepositoryTests
             new() { Id = 1, VillageId = 7, Population = 900, ReferenceYear = 2015 },
             new() { Id = 2, VillageId = 8, Population = 800, ReferenceYear = 2015 }
         };
-        var repository = CreateRepository(MockDb.Set(records), MockDb.Set<InformationSource>([]));
+        var repository = CreateRepository(MockDb.Set(records), MockDb.Set(new List<InformationSource>()));
 
         Assert.NotNull(await repository.GetByIdAsync(7, 1));
         Assert.Null(await repository.GetByIdAsync(8, 1));
@@ -58,7 +58,7 @@ public class PopulationRecordRepositoryTests
         {
             new() { Id = 1, VillageId = 7, Population = 900, ReferenceYear = 2015 }
         };
-        var repository = CreateRepository(MockDb.Set(records), MockDb.Set<InformationSource>([]));
+        var repository = CreateRepository(MockDb.Set(records), MockDb.Set(new List<InformationSource>()));
 
         Assert.True(await repository.ExistsForVillageAndYearAsync(7, 2015));
         Assert.False(await repository.ExistsForVillageAndYearAsync(8, 2015));
@@ -67,10 +67,10 @@ public class PopulationRecordRepositoryTests
     }
 
     [Fact]
-    public async Task SourceExistsAsync_MatchesMockedSourcesOnly()
+    public async Task SourceExistsAsync_ChecksConfiguredSources()
     {
         var source = new InformationSource { Id = 5, Title = "JPS", AccessedAtUtc = DateTime.UtcNow };
-        var repository = CreateRepository(MockDb.Set<PopulationRecord>([]), MockDb.Set([source]));
+        var repository = CreateRepository(MockDb.Set(new List<PopulationRecord>()), MockDb.Set(new List<InformationSource> { source }));
 
         Assert.True(await repository.SourceExistsAsync(5));
         Assert.False(await repository.SourceExistsAsync(100000));
@@ -81,7 +81,7 @@ public class PopulationRecordRepositoryTests
     {
         var record = new PopulationRecord { Id = 1, VillageId = 7, Population = 700, ReferenceYear = 2001 };
         var data = new List<PopulationRecord> { record };
-        var repository = CreateRepository(MockDb.Set(data), MockDb.Set<InformationSource>([]));
+        var repository = CreateRepository(MockDb.Set(data), MockDb.Set(new List<InformationSource>()));
 
         await repository.DeleteAsync(record);
         await repository.SaveChangesAsync();
