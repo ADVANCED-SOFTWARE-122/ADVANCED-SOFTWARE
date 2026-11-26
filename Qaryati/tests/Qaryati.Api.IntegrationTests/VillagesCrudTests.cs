@@ -29,7 +29,7 @@ public class VillagesCrudTests
     };
 
     [Fact]
-    public async Task List_IsPublic_AndReturnsTheMockedPage()
+    public async Task List_IsPublic_AndReturnsPage()
     {
         var request = new VillageQueryRequest();
         _service.Setup(s => s.GetAllAsync(request)).ReturnsAsync(new PagedResponse<VillageResponse>
