@@ -157,7 +157,7 @@ public class VillageLocationsAndRouteTests
     }
 
     [Fact]
-    public async Task CalculateRoute_ReturnsDistanceAndDuration_FromMockedRouteService()
+    public async Task CalculateRoute_ReturnsDistanceAndDuration()
     {
         var request = new CalculateVillageRouteRequest { OriginLatitude = 31.9, OriginLongitude = 35.9 };
         RouteRequestIsValid();
