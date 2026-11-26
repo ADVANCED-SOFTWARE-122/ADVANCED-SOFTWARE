@@ -91,7 +91,7 @@ public class AuthFlowTests
     }
 
     [Fact]
-    public async Task GetRoles_ReturnsRolesFromTheMockedIdentity()
+    public async Task GetRoles_ReturnsUserRoles()
     {
         var userId = Guid.NewGuid();
         _authService.Setup(s => s.GetRolesAsync(userId))
@@ -102,7 +102,7 @@ public class AuthFlowTests
         var body = Assert.IsType<OkObjectResult>(result);
         var response = Assert.IsType<UserRolesResponse>(body.Value);
         Assert.Equal(userId, response.UserId);
-        Assert.Equal(["Editor"], response.Roles);
+        Assert.Equal(new[] { "Editor" }, response.Roles);
         _authService.Verify(s => s.GetRolesAsync(userId), Times.Once);
         _authService.VerifyNoOtherCalls();
     }
