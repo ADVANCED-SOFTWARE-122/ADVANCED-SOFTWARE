@@ -21,7 +21,7 @@ public class VillageRepository : IVillageRepository
 
     public async Task<List<Village>> GetAllAsync(string? search, string? governorate, int page, int pageSize, VillageSortBy sortBy, SortDirection sortDirection)
     {
-        IQueryable<Village> query = _context.Villages;
+        IQueryable<Village> query = _context.Villages.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(search))
         {
             query = query.Where(v => v.Name.Contains(search));
