@@ -1,0 +1,92 @@
+
+
+\# Qaryati — Initial k6 Read Test Results
+
+
+
+Date: 2026-11-28
+
+
+
+\## Test Environment
+
+
+
+\- Application: Qaryati ASP.NET Core API
+
+\- Database: PostgreSQL (Neon, shared development database)
+
+\- API: https://localhost:7111
+
+\- Endpoint: GET /api/v1/villages
+
+\- Tool: Grafana k6 v2.4.0
+
+\- Workload: 2 virtual users, 15 seconds
+
+\- Operation: Read-only
+
+
+
+\## Results
+
+
+
+| Metric | Result |
+
+|---|---|
+
+| Total HTTP requests | 21 |
+
+| Successful checks | 21 / 21 (100%) |
+
+| Failed HTTP requests | 0 (0%) |
+
+| Average response time | 443.93 ms |
+
+| Median response time | 363.82 ms |
+
+| p90 response time | 447.45 ms |
+
+| p95 response time | 464.05 ms |
+
+| Maximum response time | 1.68 s |
+
+| Throughput | 1.376 requests/sec |
+
+
+
+\## Observations
+
+
+
+\- All requests returned HTTP 200.
+
+\- The endpoint remained available during this small read-only test.
+
+\- One request took approximately 1.68 seconds.
+
+\- This is an initial measurement, not a complete performance baseline.
+
+\- Response times include communication with the remotely hosted database.
+
+\- The workload included a one-second sleep per iteration, so throughput
+
+&#x20; does not represent the API's maximum request capacity.
+
+
+
+\## Remaining Work
+
+
+
+\- Test village search, pagination, and details.
+
+\- Perform an authenticated write scenario against an isolated test database.
+
+\- Record a reproducible baseline and repeat it after an optimization.
+
+\- Compare average, p95, throughput, and error rate before and after.
+
+
+
