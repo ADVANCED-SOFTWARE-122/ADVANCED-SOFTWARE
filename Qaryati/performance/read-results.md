@@ -1,5 +1,3 @@
-
-
 \# Qaryati — Initial k6 Read Test Results
 
 
@@ -87,6 +85,112 @@ Date: 2026-11-28
 \- Record a reproducible baseline and repeat it after an optimization.
 
 \- Compare average, p95, throughput, and error rate before and after.
+
+
+
+
+
+
+
+
+
+\## Search and Pagination — Initial Diagnostic Run
+
+
+
+Date: 2026-11-28
+
+
+
+\### Environment
+
+
+
+\- API: ASP.NET Core, running locally through Visual Studio
+
+\- Database: Shared Neon PostgreSQL
+
+\- Tool: k6 v2.4.0
+
+\- Load: 2 virtual users for 15 seconds
+
+\- Endpoint: GET /api/v1/villages
+
+\- Request types: Page 1, Page 2, Search
+
+
+
+\### Results
+
+
+
+| Metric | Value |
+
+|---|---|
+
+| Total requests | 19 |
+
+| Successful requests | 19 (100%) |
+
+| HTTP error rate | 0% |
+
+| Average response time | 617.92 ms |
+
+| Overall p95 | 1.63 s |
+
+| Throughput | 1.21 requests/sec |
+
+
+
+\### Response Time by Request Type
+
+
+
+| Request Type | Average | p95 |
+
+|---|---|---|
+
+| Pagination Page 1 | 460.54 ms | 583.37 ms |
+
+| Pagination Page 2 | 595.75 ms | 1.21 s |
+
+| Search | 801.17 ms | 2.04 s |
+
+
+
+\### Findings
+
+
+
+All requests returned HTTP 200 and JSON responses.
+
+
+
+The overall p95 exceeded the provisional 1000 ms target.
+
+Search recorded the highest p95, followed by page 2.
+
+
+
+These measurements are diagnostic only. The sample size was
+
+small, and network latency to the shared remote database
+
+may contribute to response times.
+
+
+
+\### Next Steps
+
+
+
+\- Verify that search returns the expected data.
+
+\- Repeat measurements using an isolated database.
+
+\- Investigate query execution and database indexes.
+
+\- Compare results before and after a documented optimization.
 
 
 
