@@ -56,7 +56,15 @@ public class VillageRepository : IVillageRepository
 
     public async Task<bool> SlugExistsAsync(string slug)
     {
-        return await _context.Villages.AnyAsync(v => v.Slug == slug);
+        return await _context.Database
+            .SqlQuery<bool>($"""
+            SELECT EXISTS (
+                SELECT 1
+                FROM "Villages"
+                WHERE "Slug" = {slug}
+            ) AS "Value"
+            """)
+            .SingleAsync();
     }
 
     public async Task AddAsync(Village village)
