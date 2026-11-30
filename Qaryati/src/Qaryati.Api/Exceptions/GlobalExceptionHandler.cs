@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Qaryati.Application.Exceptions;
 using Qaryati.Application.Recommendations;
+using Qaryati.Application.VillageGraph;
 using Qaryati.Infrastructure.GoogleMaps.Exceptions;
 
 namespace Qaryati.Exceptions;
@@ -57,6 +58,10 @@ EconomicActivityNotFoundException =>
 (404, "Economic activity not found", exception.Message),
 RecommendationVillageNotFoundException =>
 (404, "Village not found", exception.Message),
+GraphVillageNotFoundException =>
+    (404, "Village not found", exception.Message),
+InvalidGraphQueryException =>
+    (400, "Invalid graph request", exception.Message),
 VillageRelationshipNotFoundException => (404, "Village relationship not found", exception.Message),
 DuplicateVillageRelationshipException => (409, "Duplicate village relationship", exception.Message),
 _ =>

@@ -27,6 +27,7 @@ using Qaryati.Application.Facilities.Interfaces;
 using Qaryati.Application.Economy.Interfaces;
 using Qaryati.Application.Geography;
 using Qaryati.Application.Recommendations;
+using Qaryati.Application.VillageGraph;
 namespace Qaryati.Infrastructure;
 
 public static class DependencyInjection
@@ -75,6 +76,8 @@ public static class DependencyInjection
         services.AddScoped<IGeoSearchService, GeoSearchService>();
         services.AddScoped<IVillageRecommendationService, VillageRecommendationService>();
         services.AddScoped<IVillageRecommendationRepository, VillageRecommendationRepository>();
+        services.AddScoped<IVillageGraphRepository, VillageGraphRepository>();
+        
         return services;
     }
 }
