@@ -32,6 +32,8 @@ using Qaryati.Application.Villages.Classes;
 using Qaryati.Application.Villages.Mappers;
 using Qaryati.Application.Geography;
 using Qaryati.Application.Recommendations;
+using Qaryati.Application.VillageGraph;
+using Qaryati.Application.VillageGraph.Strategies;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
@@ -87,6 +89,14 @@ builder.Services.AddScoped<ImportValidationPipeline<PopulationImportRequest>>();
 builder.Services.AddScoped<IImportService, ImportService>();
 builder.Services.AddScoped<IGeoSearchService, GeoSearchService>();
 builder.Services.AddScoped<IVillageRecommendationService, VillageRecommendationService>();
+builder.Services.AddScoped<IVillageGraphService, VillageGraphService>();
+builder.Services.AddScoped<IGraphTraversalStrategy, BfsTraversalStrategy>();
+builder.Services.AddScoped<IGraphTraversalStrategy, DfsTraversalStrategy>();
+builder.Services.AddScoped<IGraphComponentStrategy, WeakComponentsStrategy>();
+builder.Services.AddScoped<IGraphComponentStrategy, StrongComponentsStrategy>();
+builder.Services.AddScoped<IGraphPathStrategy, BfsShortestPathStrategy>();
+builder.Services.AddScoped<IGraphCycleStrategy, DirectedCycleStrategy>();
+
 var app = builder.Build();
 app.UseExceptionHandler();
 await IdentitySeeder.SeedAsync(app.Services);
