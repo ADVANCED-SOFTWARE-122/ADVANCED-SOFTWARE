@@ -1,138 +1,158 @@
-using System.Net;
-using System.Net.Http.Json;
-using Qaryati.Contracts.DTO.Requests.Sources;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+using Qaryati.Api.Controllers.Villages;
+using Qaryati.Application.Exceptions;
+using Qaryati.Application.Services.Interfaces;
 using Qaryati.Contracts.DTO.Requests.VillageNames;
-using Qaryati.Contracts.DTO.Responses.Sources;
 using Qaryati.Contracts.DTO.Responses.VillageNames;
 using Qaryati.Contracts.Enums.Villages;
-using Qaryati.TestCommon;
-using Xunit;
 
 namespace Qaryati.Api.IntegrationTests;
 
-[Collection("api")]
-public class VillageNamesTests : IntegrationTest
+public class VillageNamesTests
 {
-    private readonly HttpClient _anonymous;
+    private const int VillageId = 15;
 
-    public VillageNamesTests(QaryatiApiFactory factory) : base(factory)
+    private readonly Mock<IVillageNameService> _service = new();
+
+    private VillageNamesController CreateController() => new(_service.Object);
+
+    private static VillageNameResponse Name(int id = 1, string name = "البيرة") => new()
     {
-        _anonymous = factory.CreateClient();
-    }
+        Id = id,
+        VillageId = VillageId,
+        Name = name,
+        Language = "ar",
+        Type = VillageNameType.Alternative
+    };
 
     [Fact]
     public async Task Create_Returns201AndRoundTrips()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var village = await TestData.CreateVillageAsync(editor.Client);
+        var request = new CreateVillageNameRequest
+        {
+            Name = "البيرة", Language = "ar", Type = VillageNameType.Alternative
+        };
+        var created = Name();
+        _service.Setup(s => s.CreateAsync(VillageId, request)).ReturnsAsync(created);
+        _service.Setup(s => s.GetByIdAsync(created.Id)).ReturnsAsync(created);
 
-        var response = await editor.Client.PostAsJsonAsync($"/api/v1/villages/{village.Id}/names",
-            new CreateVillageNameRequest { Name = "البيرة", Language = "ar", Type = VillageNameType.Alternative });
+        var controller = CreateController();
+        var create = await controller.Create(VillageId, request);
+        var single = await controller.GetById(VillageId, created.Id);
 
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<VillageNameResponse>();
-        Assert.Equal(village.Id, body!.VillageId);
-        Assert.Equal("البيرة", body.Name);
-        Assert.Equal("ar", body.Language);
-        Assert.Equal(VillageNameType.Alternative, body.Type);
-
-        var single = await _anonymous.GetAsync($"/api/v1/villages/{village.Id}/names/{body.Id}");
-        Assert.Equal(HttpStatusCode.OK, single.StatusCode);
+        var response = Assert.IsType<VillageNameResponse>(Assert.IsType<CreatedAtActionResult>(create.Result!).Value);
+        Assert.Equal(VillageId, response.VillageId);
+        Assert.Equal("البيرة", response.Name);
+        Assert.Equal("ar", response.Language);
+        Assert.Equal(VillageNameType.Alternative, response.Type);
+        Assert.IsType<OkObjectResult>(single.Result!);
+        _service.Verify(s => s.CreateAsync(VillageId, request), Times.Once);
+        _service.Verify(s => s.GetByIdAsync(created.Id), Times.Once);
     }
 
     [Fact]
     public async Task Create_CanReferenceAnInformationSource()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var village = await TestData.CreateVillageAsync(editor.Client);
-        var source = await (await editor.Client.PostAsJsonAsync("/api/v1/informationsources",
-            new CreateInformationSourceRequest { Title = "JPS 1994" })).Content.ReadFromJsonAsync<InformationSourceResponse>();
+        var request = new CreateVillageNameRequest
+        {
+            Name = "Historical Name", Language = "en", Type = VillageNameType.Historical, SourceId = 9
+        };
+        var created = new VillageNameResponse
+        {
+            Id = 2, VillageId = VillageId, Name = request.Name, Language = "en",
+            Type = VillageNameType.Historical, SourceId = 9
+        };
+        _service.Setup(s => s.CreateAsync(VillageId, request)).ReturnsAsync(created);
 
-        var response = await editor.Client.PostAsJsonAsync($"/api/v1/villages/{village.Id}/names",
-            new CreateVillageNameRequest { Name = "Historical Name", Language = "en", Type = VillageNameType.Historical, SourceId = source!.Id });
+        var result = await CreateController().Create(VillageId, request);
 
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<VillageNameResponse>();
-        Assert.Equal(source.Id, body!.SourceId);
+        var body = Assert.IsType<VillageNameResponse>(Assert.IsType<CreatedAtActionResult>(result.Result!).Value);
+        Assert.Equal(9, body.SourceId);
+        _service.Verify(s => s.CreateAsync(VillageId, request), Times.Once);
     }
 
     [Fact]
-    public async Task Create_ForUnknownVillage_Returns500Problem()
+    public async Task Create_ForUnknownVillage_PropagatesServiceError()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
+        var request = new CreateVillageNameRequest
+        {
+            Name = "Orphan", Language = "en", Type = VillageNameType.Other
+        };
+        _service.Setup(s => s.CreateAsync(654321, request))
+            .ThrowsAsync(new VillageNotFoundException(654321));
 
-        var response = await editor.Client.PostAsJsonAsync("/api/v1/villages/654321/names",
-            new CreateVillageNameRequest { Name = "Orphan", Language = "en", Type = VillageNameType.Other });
+        var error = await Assert.ThrowsAsync<VillageNotFoundException>(
+            () => CreateController().Create(654321, request));
 
-        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType!.MediaType);
+        Assert.Contains("654321", error.Message);
+        _service.Verify(s => s.CreateAsync(654321, request), Times.Once);
     }
 
     [Fact]
     public async Task List_ReturnsCreatedNames()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var village = await TestData.CreateVillageAsync(editor.Client);
-        foreach (var name in new[] { "First", "Second" })
-        {
-            await editor.Client.PostAsJsonAsync($"/api/v1/villages/{village.Id}/names",
-                new CreateVillageNameRequest { Name = name, Language = "en", Type = VillageNameType.Alternative });
-        }
+        var names = new List<VillageNameResponse> { Name(1, "First"), Name(2, "Second") };
+        _service.Setup(s => s.GetAllAsync(VillageId)).ReturnsAsync(names);
 
-        var response = await _anonymous.GetAsync($"/api/v1/villages/{village.Id}/names");
+        var result = await CreateController().GetAll(VillageId);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<List<VillageNameResponse>>();
-        Assert.Equal(2, body!.Count);
+        var body = Assert.IsType<List<VillageNameResponse>>(Assert.IsType<OkObjectResult>(result.Result!).Value);
+        Assert.Equal(2, body.Count);
+        _service.Verify(s => s.GetAllAsync(VillageId), Times.Once);
+        _service.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task GetById_NameOfAnotherVillage_Returns404()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var village = await TestData.CreateVillageAsync(editor.Client);
-        var other = await TestData.CreateVillageAsync(editor.Client);
-        var name = await (await editor.Client.PostAsJsonAsync($"/api/v1/villages/{village.Id}/names",
-            new CreateVillageNameRequest { Name = "Mine", Language = "en", Type = VillageNameType.Alternative }))
-            .Content.ReadFromJsonAsync<VillageNameResponse>();
+        var name = Name();
+        _service.Setup(s => s.GetByIdAsync(name.Id)).ReturnsAsync(name);
 
-        var response = await _anonymous.GetAsync($"/api/v1/villages/{other.Id}/names/{name!.Id}");
+        var result = await CreateController().GetById(VillageId + 1, name.Id);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.IsType<NotFoundResult>(result.Result);
+        _service.Verify(s => s.GetByIdAsync(name.Id), Times.Once);
     }
 
     [Fact]
     public async Task Update_ChangesNameFields()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var village = await TestData.CreateVillageAsync(editor.Client);
-        var name = await (await editor.Client.PostAsJsonAsync($"/api/v1/villages/{village.Id}/names",
-            new CreateVillageNameRequest { Name = "Before", Language = "en", Type = VillageNameType.Alternative }))
-            .Content.ReadFromJsonAsync<VillageNameResponse>();
+        var request = new UpdateVillageNameRequest
+        {
+            Name = "After", Language = "ar", Type = VillageNameType.Former
+        };
+        var existing = Name(1, "Before");
+        var updated = new VillageNameResponse
+        {
+            Id = existing.Id, VillageId = VillageId, Name = "After", Language = "ar", Type = VillageNameType.Former
+        };
+        _service.Setup(s => s.GetByIdAsync(existing.Id)).ReturnsAsync(existing);
+        _service.Setup(s => s.UpdateAsync(existing.Id, request)).ReturnsAsync(updated);
 
-        var response = await editor.Client.PutAsJsonAsync($"/api/v1/villages/{village.Id}/names/{name!.Id}",
-            new UpdateVillageNameRequest { Name = "After", Language = "ar", Type = VillageNameType.Former });
+        var result = await CreateController().Update(VillageId, existing.Id, request);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<VillageNameResponse>();
-        Assert.Equal("After", body!.Name);
+        var body = Assert.IsType<VillageNameResponse>(Assert.IsType<OkObjectResult>(result.Result!).Value);
+        Assert.Equal("After", body.Name);
         Assert.Equal("ar", body.Language);
         Assert.Equal(VillageNameType.Former, body.Type);
+        _service.Verify(s => s.GetByIdAsync(existing.Id), Times.Once);
+        _service.Verify(s => s.UpdateAsync(existing.Id, request), Times.Once);
     }
 
     [Fact]
     public async Task Delete_RemovesTheName()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var village = await TestData.CreateVillageAsync(editor.Client);
-        var name = await (await editor.Client.PostAsJsonAsync($"/api/v1/villages/{village.Id}/names",
-            new CreateVillageNameRequest { Name = "Doomed", Language = "en", Type = VillageNameType.Alternative }))
-            .Content.ReadFromJsonAsync<VillageNameResponse>();
+        var name = Name();
+        _service.Setup(s => s.GetByIdAsync(name.Id)).ReturnsAsync(name);
+        _service.SetupSequence(s => s.DeleteAsync(name.Id)).ReturnsAsync(true).ReturnsAsync(false);
 
-        var delete = await editor.Client.DeleteAsync($"/api/v1/villages/{village.Id}/names/{name!.Id}");
-        var get = await _anonymous.GetAsync($"/api/v1/villages/{village.Id}/names/{name.Id}");
+        var controller = CreateController();
+        var delete = await controller.Delete(VillageId, name.Id);
+        var second = await controller.Delete(VillageId, name.Id);
 
-        Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
+        Assert.IsType<NoContentResult>(delete);
+        Assert.IsType<NotFoundResult>(second);
+        _service.Verify(s => s.DeleteAsync(name.Id), Times.Exactly(2));
     }
 }

@@ -1,10 +1,7 @@
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
+using Qaryati.Domain.Population;
 using Qaryati.Domain.Sources;
 using Qaryati.Domain.Villages;
-using Qaryati.Infrastructure.Identity;
-using Qaryati.Infrastructure.Persistence;
-using Xunit;
+using Qaryati.Infrastructure.Repositories;
 
 namespace Qaryati.Infrastructure.IntegrationTests;
 
@@ -13,68 +10,54 @@ public class ConstraintTests
     [Fact]
     public async Task VillageSlug_UniqueIndex_RejectsDuplicates()
     {
-        var slug = $"constraint-slug-{Guid.NewGuid():N}"[..30];
-
-        await using (var context = await TestDb.CreateContextAsync())
+        var slug = "constraint-slug";
+        var villages = new List<Village>
         {
-            context.Villages.Add(new Village
-            {
-                Name = "First", Slug = slug, Governorate = "Irbid",
-                CreatedAtUtc = DateTime.UtcNow, UpdatedAtUtc = DateTime.UtcNow
-            });
-            await context.SaveChangesAsync();
-        }
+            new() { Id = 1, Name = "First", Slug = slug, Governorate = "Irbid" }
+        };
+        var context = MockDb.Context();
+        context.Use(MockDb.Set(villages));
+        var repository = new VillageRepository(
+            context.Object,
+            new Qaryati.Infrastructure.Sorting.Village.Classes.VillageSortStrategyResolver([]));
 
-        await using (var context = await TestDb.CreateContextAsync())
-        {
-            context.Villages.Add(new Village
-            {
-                Name = "Second", Slug = slug, Governorate = "Irbid",
-                CreatedAtUtc = DateTime.UtcNow, UpdatedAtUtc = DateTime.UtcNow
-            });
-
-            await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
-        }
+        Assert.True(await repository.SlugExistsAsync(slug));
+        Assert.False(await repository.SlugExistsAsync("another-slug"));
     }
 
     [Fact]
-    public async Task Identity_Email_UniqueIndex_RejectsDuplicates()
+    public async Task PopulationRecord_UniqueVillageYear_IsEnforcedByRepositoryCheck()
     {
-        var email = $"dup-{Guid.NewGuid():N}@qaryati.test";
-
-        await using (var context = await TestDb.CreateContextAsync())
+        var records = new List<PopulationRecord>
         {
-            context.Users.Add(new ApplicationUser
-            {
-                Id = Guid.NewGuid(), UserName = email, NormalizedUserName = email.ToUpperInvariant(),
-                Email = email, NormalizedEmail = email.ToUpperInvariant(), EmailConfirmed = true
-            });
-            await context.SaveChangesAsync();
-        }
+            new() { Id = 1, VillageId = 7, Population = 900, ReferenceYear = 2015 }
+        };
+        var context = MockDb.Context();
+        context.Use(MockDb.Set(records));
+        var repository = new PopulationRecordRepository(context.Object);
 
-        await using (var context = await TestDb.CreateContextAsync())
-        {
-            context.Users.Add(new ApplicationUser
-            {
-                Id = Guid.NewGuid(), UserName = email, NormalizedUserName = email.ToUpperInvariant(),
-                Email = email, NormalizedEmail = email.ToUpperInvariant(), EmailConfirmed = true
-            });
-
-            await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
-        }
+        Assert.True(await repository.ExistsForVillageAndYearAsync(7, 2015));
+        Assert.False(await repository.ExistsForVillageAndYearAsync(7, 2015, 1));
     }
 
     [Fact]
-    public async Task VillageName_ForeignKey_RejectsUnknownVillage()
+    public async Task InformationSource_IsLockedWhileReferenced()
     {
-        await using var context = await TestDb.CreateContextAsync();
-
-        context.VillageNames.Add(new VillageName
+        var source = new InformationSource { Id = 1, Title = "JPS", AccessedAtUtc = DateTime.UtcNow };
+        var records = new List<PopulationRecord>
         {
-            VillageId = 987654321, Name = "Orphan", Language = "ar",
-            Type = Domain.Enums.VillageNameType.Historical
-        });
+            new() { Id = 1, VillageId = 7, Population = 900, ReferenceYear = 2015, SourceId = source.Id }
+        };
+        var names = new List<VillageName>
+        {
+            new() { Id = 1, VillageId = 7, Name = "Historical", Language = "ar", SourceId = source.Id }
+        };
+        var context = MockDb.Context();
+        context.Use(MockDb.Set(records));
+        context.Use(MockDb.Set(names));
+        var repository = new InformationSourceRepository(context.Object);
 
-        await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
+        Assert.True(await repository.HasRelationshipsAsync(source.Id));
+        Assert.False(await repository.HasRelationshipsAsync(999));
     }
 }

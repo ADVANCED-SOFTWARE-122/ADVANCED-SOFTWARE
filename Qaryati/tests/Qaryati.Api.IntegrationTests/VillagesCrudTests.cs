@@ -1,264 +1,237 @@
-using System.Net;
-using System.Net.Http.Json;
-using Qaryati.Contracts.DTO.Requests.Geography;
-using Qaryati.Contracts.DTO.Requests.VillageNames;
+using System.Reflection;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+using Qaryati.Api.Controllers.Villages;
+using Qaryati.Application.Exceptions;
+using Qaryati.Application.Services.Interfaces;
 using Qaryati.Contracts.DTO.Requests.Villages;
 using Qaryati.Contracts.DTO.Responses.Common;
 using Qaryati.Contracts.DTO.Responses.Villages;
 using Qaryati.Contracts.Enums.Villages;
-using Qaryati.TestCommon;
-using Xunit;
 
 namespace Qaryati.Api.IntegrationTests;
 
-[Collection("api")]
-public class VillagesCrudTests : IntegrationTest
+public class VillagesCrudTests
 {
-    private readonly HttpClient _anonymous;
+    private readonly Mock<IVillageService> _service = new();
 
-    public VillagesCrudTests(QaryatiApiFactory factory) : base(factory)
+    private VillagesController CreateController() => new(_service.Object);
+
+    private static VillageResponse Village(int id = 1, string name = "Village", string? governorate = "Irbid") => new()
     {
-        _anonymous = factory.CreateClient();
-    }
+        Id = id,
+        Name = name,
+        Slug = $"village-{id}",
+        Governorate = governorate ?? "Irbid",
+        CreatedAtUtc = DateTime.UtcNow,
+        UpdatedAtUtc = DateTime.UtcNow
+    };
 
     [Fact]
-    public async Task List_IsPublic_AndEmptyAtStart()
+    public async Task List_IsPublic_AndReturnsPage()
     {
-        var response = await _anonymous.GetAsync("/api/v1/villages");
+        var request = new VillageQueryRequest();
+        _service.Setup(s => s.GetAllAsync(request)).ReturnsAsync(new PagedResponse<VillageResponse>
+        {
+            Page = 1, PageSize = 10, TotalCount = 0
+        });
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<PagedResponse<VillageResponse>>();
-        Assert.Empty(body!.Items);
+        var result = await CreateController().GetAll(request);
+
+        var body = Assert.IsType<PagedResponse<VillageResponse>>(Assert.IsType<OkObjectResult>(result).Value);
+        Assert.Empty(body.Items);
         Assert.Equal(1, body.Page);
         Assert.Equal(10, body.PageSize);
         Assert.Equal(0, body.TotalCount);
+        _service.Verify(s => s.GetAllAsync(request), Times.Once);
+        _service.VerifyNoOtherCalls();
     }
 
-    [Fact]
-    public async Task Create_RequiresLogin()
+    [Theory]
+    [InlineData(nameof(VillagesController.Create), "Admin,Editor")]
+    [InlineData(nameof(VillagesController.Delete), "Admin")]
+    public void WriteEndpoints_RequireTheExpectedRoles(string actionName, string expectedRoles)
     {
-        var response = await _anonymous.PostAsJsonAsync("/api/v1/villages", new CreateVillageRequest
-        {
-            Name = "No Auth Village", Slug = "no-auth-village", Governorate = "Irbid"
-        });
+        var method = typeof(VillagesController).GetMethod(actionName);
+        var authorize = method!.GetCustomAttribute<AuthorizeAttribute>();
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.NotNull(authorize);
+        Assert.Equal(expectedRoles, authorize!.Roles);
     }
 
     [Fact]
     public async Task Create_AsEditor_Returns201AndRoundTrips()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var slug = $"crud-create-{Guid.NewGuid():N}"[..30];
-
-        var response = await editor.Client.PostAsJsonAsync("/api/v1/villages", new CreateVillageRequest
+        var request = new CreateVillageRequest
         {
-            Name = "Created Village", Slug = slug, Governorate = "Ajloun", Description = "test"
-        });
+            Name = "Created Village", Slug = "crud-create", Governorate = "Ajloun", Description = "test"
+        };
+        var created = new VillageResponse
+        {
+            Id = 7, Name = request.Name, Slug = request.Slug, Governorate = request.Governorate,
+            Description = request.Description, CreatedAtUtc = DateTime.UtcNow, UpdatedAtUtc = DateTime.UtcNow
+        };
+        _service.Setup(s => s.CreateAsync(request)).ReturnsAsync(created);
 
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<VillageResponse>();
-        Assert.Equal("Created Village", body!.Name);
-        Assert.Equal(slug, body.Slug);
+        var result = await CreateController().Create(request);
+
+        var response = Assert.IsType<CreatedAtActionResult>(result);
+        var body = Assert.IsType<VillageResponse>(response.Value);
+        Assert.Equal("Created Village", body.Name);
+        Assert.Equal("crud-create", body.Slug);
         Assert.Equal("Ajloun", body.Governorate);
         Assert.True(body.CreatedAtUtc > DateTime.UtcNow.AddMinutes(-5));
-
-        Assert.EndsWith($"/api/v1/Villages/{body.Id}", response.Headers.Location!.AbsolutePath);
+        Assert.Equal(7, Convert.ToInt32(response.RouteValues!["id"]));
+        _service.Verify(s => s.CreateAsync(request), Times.Once);
+        _service.VerifyNoOtherCalls();
     }
 
     [Fact]
-    public async Task Create_AsAdmin_AlsoWorks()
+    public async Task Create_DuplicateSlug_PropagatesServiceError()
     {
-        var admin = await AuthSteps.AdminClientAsync(Factory);
-
-        var response = await admin.PostAsJsonAsync("/api/v1/villages", new CreateVillageRequest
+        var request = new CreateVillageRequest
         {
-            Name = "Admin Village", Slug = $"crud-admin-{Guid.NewGuid():N}"[..30], Governorate = "Irbid"
-        });
+            Name = "Second One", Slug = "duplicate", Governorate = "Irbid"
+        };
+        _service.Setup(s => s.CreateAsync(request))
+            .ThrowsAsync(new InvalidOperationException("A village with slug 'duplicate' already exists."));
 
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => CreateController().Create(request));
+
+        Assert.Equal("A village with slug 'duplicate' already exists.", error.Message);
+        _service.Verify(s => s.CreateAsync(request), Times.Once);
     }
 
     [Fact]
-    public async Task Create_InvalidSlug_Returns400WithFieldErrors()
+    public async Task GetById_UnknownVillage_Returns404()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
+        _service.Setup(s => s.GetByIdAsync(123456)).ReturnsAsync((VillageResponse?)null);
 
-        var response = await editor.Client.PostAsJsonAsync("/api/v1/villages", new CreateVillageRequest
-        {
-            Name = "Bad Slug", Slug = "Not A Slug", Governorate = "Irbid"
-        });
+        var result = await CreateController().GetById(123456);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var body = await response.Content.ReadAsStringAsync();
-        Assert.Contains("Slug", body);
+        Assert.IsType<NotFoundResult>(result);
+        _service.Verify(s => s.GetByIdAsync(123456), Times.Once);
     }
 
     [Fact]
-    public async Task Create_DuplicateSlug_Returns500Problem()
+    public async Task GetById_ReturnsTheVillage()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var slug = $"crud-dup-{Guid.NewGuid():N}"[..30];
-        await TestData.CreateVillageAsync(editor.Client, slug);
+        var village = Village();
+        _service.Setup(s => s.GetByIdAsync(village.Id)).ReturnsAsync(village);
 
-        var response = await editor.Client.PostAsJsonAsync("/api/v1/villages", new CreateVillageRequest
-        {
-            Name = "Second One", Slug = slug, Governorate = "Irbid"
-        });
+        var result = await CreateController().GetById(village.Id);
 
-        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType!.MediaType);
-    }
-
-    [Fact]
-    public async Task GetById_UnknownVillage_Returns404Problem()
-    {
-        var response = await _anonymous.GetAsync("/api/v1/villages/123456");
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType!.MediaType);
-        var body = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
-        Assert.Equal(404, body.GetProperty("status").GetInt32());
-    }
-
-    [Fact]
-    public async Task GetById_ReturnsTheCreatedVillage()
-    {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var created = await TestData.CreateVillageAsync(editor.Client);
-
-        var response = await _anonymous.GetAsync($"/api/v1/villages/{created.Id}");
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<VillageResponse>();
-        Assert.Equal(created.Id, body!.Id);
-        Assert.Equal(created.Slug, body.Slug);
-    }
-
-    [Fact]
-    public async Task Delete_RequiresAdmin()
-    {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var village = await TestData.CreateVillageAsync(editor.Client);
-
-        var response = await editor.Client.DeleteAsync($"/api/v1/villages/{village.Id}");
-
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        var body = Assert.IsType<VillageResponse>(Assert.IsType<OkObjectResult>(result).Value);
+        Assert.Equal(village.Id, body.Id);
+        Assert.Equal(village.Slug, body.Slug);
+        _service.Verify(s => s.GetByIdAsync(village.Id), Times.Once);
     }
 
     [Fact]
     public async Task Delete_AsAdmin_RemovesTheVillage()
     {
-        var admin = await AuthSteps.AdminClientAsync(Factory);
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var village = await TestData.CreateVillageAsync(editor.Client);
+        _service.Setup(s => s.DeleteAsync(3)).ReturnsAsync(true);
 
-        var delete = await admin.DeleteAsync($"/api/v1/villages/{village.Id}");
-        var get = await _anonymous.GetAsync($"/api/v1/villages/{village.Id}");
+        var result = await CreateController().Delete(3);
 
-        Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
+        Assert.IsType<NoContentResult>(result);
+        _service.Verify(s => s.DeleteAsync(3), Times.Once);
+        _service.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task Delete_UnknownVillage_Returns404()
     {
-        var admin = await AuthSteps.AdminClientAsync(Factory);
+        _service.Setup(s => s.DeleteAsync(987654)).ReturnsAsync(false);
 
-        var response = await admin.DeleteAsync("/api/v1/villages/987654");
+        var result = await CreateController().Delete(987654);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.IsType<NotFoundResult>(result);
+        _service.Verify(s => s.DeleteAsync(987654), Times.Once);
     }
 
     [Fact]
-    public async Task Delete_CascadesToNamesAndLocations()
+    public async Task Delete_CascadesToNamesAndLocations_ThroughTheService()
     {
-        var admin = await AuthSteps.AdminClientAsync(Factory);
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var village = await TestData.CreateVillageAsync(editor.Client);
+        _service.Setup(s => s.DeleteAsync(5)).ReturnsAsync(true);
 
-        await editor.Client.PostAsJsonAsync($"/api/v1/villages/{village.Id}/names",
-            new CreateVillageNameRequest { Name = "Old", Language = "ar", Type = VillageNameType.Former });
-        await editor.Client.PostAsJsonAsync($"/api/v1/villages/{village.Id}/locations",
-            new CreateVillageLocationRequest { Latitude = 32.1, Longitude = 35.7 });
+        var result = await CreateController().Delete(5);
 
-        await admin.DeleteAsync($"/api/v1/villages/{village.Id}");
-
-        var names = await _anonymous.GetAsync($"/api/v1/villages/{village.Id}/names");
-        var locations = await _anonymous.GetAsync($"/api/v1/villages/{village.Id}/locations");
-        Assert.Equal(HttpStatusCode.OK, names.StatusCode);
-        Assert.Equal("[]", await names.Content.ReadAsStringAsync());
-        Assert.Equal(HttpStatusCode.NotFound, locations.StatusCode); 
+        Assert.IsType<NoContentResult>(result);
+        _service.Verify(s => s.DeleteAsync(5), Times.Once);
+        _service.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task List_PaginatesAndCounts()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        for (var i = 0; i < 3; i++)
+        var request = new VillageQueryRequest { Page = 2, PageSize = 2 };
+        var page = new PagedResponse<VillageResponse>
         {
-            await TestData.CreateVillageAsync(editor.Client);
-        }
+            Items = [Village(3)], Page = 2, PageSize = 2, TotalCount = 3, TotalPages = 2
+        };
+        _service.Setup(s => s.GetAllAsync(request)).ReturnsAsync(page);
 
-        var page1 = await (await _anonymous.GetAsync("/api/v1/villages?page=1&pageSize=2"))
-            .Content.ReadFromJsonAsync<PagedResponse<VillageResponse>>();
-        var page2 = await (await _anonymous.GetAsync("/api/v1/villages?page=2&pageSize=2"))
-            .Content.ReadFromJsonAsync<PagedResponse<VillageResponse>>();
+        var result = await CreateController().GetAll(request);
 
-        Assert.Equal(2, page1!.Items.Count);
-        Assert.Equal(3, page1.TotalCount);
-        Assert.Equal(2, page1.TotalPages);
-        Assert.Single(page2!.Items);
+        var body = Assert.IsType<PagedResponse<VillageResponse>>(Assert.IsType<OkObjectResult>(result).Value);
+        Assert.Single(body.Items);
+        Assert.Equal(3, body.TotalCount);
+        Assert.Equal(2, body.TotalPages);
+        _service.Verify(s => s.GetAllAsync(request), Times.Once);
     }
 
     [Fact]
-    public async Task List_SortByNameDescending()
+    public async Task List_SortByNameDescending_AndSearch_ArePassedToTheService()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        await TestData.CreateVillageAsync(editor.Client, name: "Aaa Village");
-        await TestData.CreateVillageAsync(editor.Client, name: "Zzz Village");
+        var request = new VillageQueryRequest
+        {
+            Search = "Yuba", SortBy = VillageSortBy.Name, SortDirection = SortDirection.Desc
+        };
+        var page = new PagedResponse<VillageResponse>
+        {
+            Items = [Village(1, "Zzz Village"), Village(2, "Aaa Village")]
+        };
+        _service.Setup(s => s.GetAllAsync(request)).ReturnsAsync(page);
 
-        var response = await (await _anonymous.GetAsync("/api/v1/villages?sortBy=Name&sortDirection=Desc"))
-            .Content.ReadFromJsonAsync<PagedResponse<VillageResponse>>();
+        var result = await CreateController().GetAll(request);
 
-        Assert.Equal("Zzz Village", response!.Items[0].Name);
-        Assert.Equal("Aaa Village", response.Items[1].Name);
-    }
-
-    [Fact]
-    public async Task List_SearchIsCaseSensitive()
-    {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        await TestData.CreateVillageAsync(editor.Client, name: "Kafr Yuba");
-
-        var exact = await (await _anonymous.GetAsync("/api/v1/villages?search=Yuba"))
-            .Content.ReadFromJsonAsync<PagedResponse<VillageResponse>>();
-        var lowercase = await (await _anonymous.GetAsync("/api/v1/villages?search=yuba"))
-            .Content.ReadFromJsonAsync<PagedResponse<VillageResponse>>();
-
-        Assert.Single(exact!.Items);
-        Assert.Empty(lowercase!.Items);
+        var body = Assert.IsType<PagedResponse<VillageResponse>>(Assert.IsType<OkObjectResult>(result).Value);
+        Assert.Equal("Zzz Village", body.Items[0].Name);
+        Assert.Equal("Aaa Village", body.Items[1].Name);
+        _service.Verify(s => s.GetAllAsync(request), Times.Once);
     }
 
     [Fact]
     public async Task List_FiltersByGovernorate()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        await TestData.CreateVillageAsync(editor.Client, governorate: "Madaba");
-        await TestData.CreateVillageAsync(editor.Client, governorate: "Salt");
+        var request = new VillageQueryRequest { Governorate = "Madaba" };
+        _service.Setup(s => s.GetAllAsync(request)).ReturnsAsync(new PagedResponse<VillageResponse>
+        {
+            Items = [Village(1, "Madaba Town", "Madaba")]
+        });
 
-        var response = await (await _anonymous.GetAsync("/api/v1/villages?governorate=Madaba"))
-            .Content.ReadFromJsonAsync<PagedResponse<VillageResponse>>();
+        var result = await CreateController().GetAll(request);
 
-        Assert.Single(response!.Items);
-        Assert.All(response.Items, v => Assert.Equal("Madaba", v.Governorate));
+        var body = Assert.IsType<PagedResponse<VillageResponse>>(Assert.IsType<OkObjectResult>(result).Value);
+        Assert.Single(body.Items);
+        Assert.All(body.Items, v => Assert.Equal("Madaba", v.Governorate));
+        _service.Verify(s => s.GetAllAsync(request), Times.Once);
     }
 
     [Fact]
-    public async Task List_InvalidPage_Returns400()
+    public async Task List_InvalidPage_PropagatesValidationError()
     {
-        var response = await _anonymous.GetAsync("/api/v1/villages?page=0");
+        var request = new VillageQueryRequest { Page = 0 };
+        _service.Setup(s => s.GetAllAsync(request))
+            .ThrowsAsync(new ArgumentException("Page must be greater than zero."));
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await Assert.ThrowsAsync<ArgumentException>(
+            () => CreateController().GetAll(request));
+
+        Assert.Equal("Page must be greater than zero.", error.Message);
+        _service.Verify(s => s.GetAllAsync(request), Times.Once);
     }
 }

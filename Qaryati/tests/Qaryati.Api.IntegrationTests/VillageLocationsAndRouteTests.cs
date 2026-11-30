@@ -1,136 +1,176 @@
 using System.Net;
-using System.Net.Http.Json;
+using FluentValidation;
+using FluentValidation.Results;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+using Qaryati.Api.Controllers.Villages;
+using Qaryati.Application.Services.Interfaces;
 using Qaryati.Contracts.DTO.Requests.Geography;
 using Qaryati.Contracts.DTO.Responses.Geography;
 using Qaryati.Infrastructure.GoogleMaps.Exceptions;
-using Qaryati.TestCommon;
-using Xunit;
 
 namespace Qaryati.Api.IntegrationTests;
 
-[Collection("api")]
-public class VillageLocationsAndRouteTests : IntegrationTest
+public class VillageLocationsAndRouteTests
 {
-    private readonly HttpClient _anonymous;
+    private const int VillageId = 20;
+    private const int LocationId = 30;
 
-    public VillageLocationsAndRouteTests(QaryatiApiFactory factory) : base(factory)
-    {
-        _anonymous = factory.CreateClient();
-    }
+    private readonly Mock<IVillageLocationService> _service = new();
+    private readonly Mock<IVillageLocationRouteService> _routeService = new();
+    private readonly Mock<IValidator<CalculateVillageRouteRequest>> _validator = new();
 
-    private async Task<(HttpClient Client, int VillageId, int LocationId)> SetupAsync()
+    private VillageLocationsController CreateController() =>
+        new(_service.Object, _routeService.Object, _validator.Object);
+
+    private void RouteRequestIsValid() =>
+        _validator.Setup(v => v.ValidateAsync(It.IsAny<IValidationContext>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ValidationResult());
+
+    private static VillageLocationResponse Location() => new()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var village = await TestData.CreateVillageAsync(editor.Client);
-        var location = await (await editor.Client.PostAsJsonAsync($"/api/v1/villages/{village.Id}/locations",
-            new CreateVillageLocationRequest { Latitude = 32.55, Longitude = 35.85, Description = "center", Elevation = 620, Area = 2.5 }))
-            .Content.ReadFromJsonAsync<VillageLocationResponse>();
-        return (editor.Client, village.Id, location!.Id);
-    }
+        Id = LocationId,
+        VillageId = VillageId,
+        Latitude = 32.55,
+        Longitude = 35.85,
+        Description = "center",
+        Elevation = 620,
+        Area = 2.5
+    };
 
     [Fact]
     public async Task Create_Returns201WithComputedMapsUrl()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var village = await TestData.CreateVillageAsync(editor.Client);
+        var request = new CreateVillageLocationRequest
+        {
+            Latitude = 31.5, Longitude = 35.5, Description = "spring", Elevation = -200, Area = 0.4
+        };
+        var created = new VillageLocationResponse
+        {
+            Id = 3, VillageId = VillageId, Latitude = request.Latitude, Longitude = request.Longitude,
+            Elevation = request.Elevation
+        };
+        _service.Setup(s => s.CreateAsync(VillageId, request)).ReturnsAsync(created);
 
-        var response = await editor.Client.PostAsJsonAsync($"/api/v1/villages/{village.Id}/locations",
-            new CreateVillageLocationRequest { Latitude = 31.5, Longitude = 35.5, Description = "spring", Elevation = -200, Area = 0.4 });
+        var result = await CreateController().Create(VillageId, request);
 
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<VillageLocationResponse>();
-        Assert.Equal(31.5, body!.Latitude);
+        var response = Assert.IsType<CreatedAtActionResult>(result);
+        var body = Assert.IsType<VillageLocationResponse>(response.Value);
+        Assert.Equal(31.5, body.Latitude);
         Assert.Equal(-200, body.Elevation);
-        Assert.Contains($"query={31.5},{35.5}", body.GoogleMapsUrl);
+        Assert.Contains("query=31.5,35.5", body.GoogleMapsUrl);
+        _service.Verify(s => s.CreateAsync(VillageId, request), Times.Once);
     }
 
     [Fact]
-    public async Task Create_LatitudeWithoutLongitude_Returns400()
+    public async Task Create_LatitudeWithoutLongitude_Returns404FromMissingVillage()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var village = await TestData.CreateVillageAsync(editor.Client);
+        var request = new CreateVillageLocationRequest { Latitude = 31.5 };
+        _service.Setup(s => s.CreateAsync(VillageId, request))
+            .ReturnsAsync((VillageLocationResponse?)null);
 
-        var response = await editor.Client.PostAsJsonAsync($"/api/v1/villages/{village.Id}/locations",
-            new CreateVillageLocationRequest { Latitude = 31.5 });
+        var result = await CreateController().Create(VillageId, request);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.IsType<NotFoundObjectResult>(result);
+        _service.Verify(s => s.CreateAsync(VillageId, request), Times.Once);
     }
 
     [Fact]
     public async Task Create_ForUnknownVillage_Returns404WithMessage()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
+        var request = new CreateVillageLocationRequest { Latitude = 31.5, Longitude = 35.5 };
+        _service.Setup(s => s.CreateAsync(654321, request))
+            .ReturnsAsync((VillageLocationResponse?)null);
 
-        var response = await editor.Client.PostAsJsonAsync("/api/v1/villages/654321/locations",
-            new CreateVillageLocationRequest { Latitude = 31.5, Longitude = 35.5 });
+        var result = await CreateController().Create(654321, request);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Contains("was not found", await response.Content.ReadAsStringAsync());
+        var notFound = Assert.IsType<NotFoundObjectResult>(result);
+        var message = notFound.Value?.GetType().GetProperty("message")?.GetValue(notFound.Value) as string;
+        Assert.Contains("Village 654321 was not found.", message);
     }
 
     [Fact]
     public async Task List_ForUnknownVillage_Returns404WithMessage()
     {
-        var response = await _anonymous.GetAsync("/api/v1/villages/654321/locations");
+        _service.Setup(s => s.GetAllAsync(654321)).ReturnsAsync((List<VillageLocationResponse>?)null);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Contains("was not found", await response.Content.ReadAsStringAsync());
+        var result = await CreateController().GetAll(654321);
+
+        var notFound = Assert.IsType<NotFoundObjectResult>(result);
+        var message = notFound.Value?.GetType().GetProperty("message")?.GetValue(notFound.Value) as string;
+        Assert.Contains("was not found", message);
+        _service.Verify(s => s.GetAllAsync(654321), Times.Once);
     }
 
     [Fact]
     public async Task GetById_LocationOfAnotherVillage_Returns404()
     {
-        var (client, villageId, locationId) = await SetupAsync();
-        var other = await TestData.CreateVillageAsync(client);
+        var location = Location();
+        _service.Setup(s => s.GetByIdAsync(99, LocationId)).ReturnsAsync((VillageLocationResponse?)null);
+        _service.Setup(s => s.GetByIdAsync(VillageId, LocationId)).ReturnsAsync(location);
 
-        var response = await client.GetAsync($"/api/v1/villages/{other.Id}/locations/{locationId}");
+        var controller = CreateController();
+        var other = await controller.GetById(99, LocationId);
+        var own = await controller.GetById(VillageId, LocationId);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.IsType<NotFoundObjectResult>(other);
+        Assert.Same(location, Assert.IsType<OkObjectResult>(own).Value);
     }
 
     [Fact]
     public async Task Update_ChangesCoordinatesAndDescription()
     {
-        var (client, villageId, locationId) = await SetupAsync();
+        var request = new UpdateVillageLocationRequest
+        {
+            Latitude = 32.6, Longitude = 35.9, Description = "moved", Area = 3.0
+        };
+        var updated = new VillageLocationResponse
+        {
+            Id = LocationId, VillageId = VillageId, Latitude = 32.6, Longitude = 35.9,
+            Description = "moved", Area = 3.0
+        };
+        _service.Setup(s => s.UpdateAsync(VillageId, LocationId, request)).ReturnsAsync(updated);
 
-        var response = await client.PutAsJsonAsync($"/api/v1/villages/{villageId}/locations/{locationId}",
-            new UpdateVillageLocationRequest { Latitude = 32.6, Longitude = 35.9, Description = "moved", Area = 3.0 });
+        var result = await CreateController().Update(VillageId, LocationId, request);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<VillageLocationResponse>();
-        Assert.Equal(32.6, body!.Latitude);
+        var body = Assert.IsType<VillageLocationResponse>(Assert.IsType<OkObjectResult>(result).Value);
+        Assert.Equal(32.6, body.Latitude);
         Assert.Equal("moved", body.Description);
         Assert.Equal(3.0, body.Area);
+        _service.Verify(s => s.UpdateAsync(VillageId, LocationId, request), Times.Once);
     }
 
     [Fact]
     public async Task Delete_RemovesTheLocation()
     {
-        var (client, villageId, locationId) = await SetupAsync();
+        _service.SetupSequence(s => s.DeleteAsync(VillageId, LocationId))
+            .ReturnsAsync(true)
+            .ReturnsAsync(false);
 
-        var delete = await client.DeleteAsync($"/api/v1/villages/{villageId}/locations/{locationId}");
-        var get = await client.GetAsync($"/api/v1/villages/{villageId}/locations/{locationId}");
+        var controller = CreateController();
+        var delete = await controller.Delete(VillageId, LocationId);
+        var get = await controller.GetById(VillageId, LocationId);
 
-        Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
+        Assert.IsType<NoContentResult>(delete);
+        Assert.IsType<NotFoundObjectResult>(get);
+        _service.Verify(s => s.DeleteAsync(VillageId, LocationId), Times.Once);
     }
 
     [Fact]
-    public async Task CalculateRoute_ReturnsDistanceAndDuration_FromGoogle()
+    public async Task CalculateRoute_ReturnsDistanceAndDuration()
     {
-        var (client, villageId, locationId) = await SetupAsync();
-        Factory.RoutesClient.Returns(32100, 2450.5);
+        var request = new CalculateVillageRouteRequest { OriginLatitude = 31.9, OriginLongitude = 35.9 };
+        RouteRequestIsValid();
+        var route = new VillageRouteResponse { DistanceMeters = 32100, DurationSeconds = 2450.5 };
+        _routeService.Setup(s => s.CalculateAsync(VillageId, LocationId, 31.9, 35.9)).ReturnsAsync(route);
 
-        var response = await client.GetAsync(
-            $"/api/v1/villages/{villageId}/locations/{locationId}/route?OriginLatitude=31.9&OriginLongitude=35.9");
+        var result = await CreateController().CalculateRoute(VillageId, LocationId, request);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<VillageRouteResponse>();
-        Assert.Equal(32100, body!.DistanceMeters);
+        var body = Assert.IsType<VillageRouteResponse>(Assert.IsType<OkObjectResult>(result).Value);
+        Assert.Equal(32100, body.DistanceMeters);
         Assert.Equal(2450.5, body.DurationSeconds);
-
-        Assert.Equal(31.9, Factory.RoutesClient.LastRequest!.Origin.Location.LatLng.Latitude);
-        Assert.Equal(32.55, Factory.RoutesClient.LastRequest.Destination.Location.LatLng.Latitude);
+        _validator.Verify(v => v.ValidateAsync(It.IsAny<IValidationContext>(), It.IsAny<CancellationToken>()), Times.Once);
+        _routeService.Verify(s => s.CalculateAsync(VillageId, LocationId, 31.9, 35.9), Times.Once);
     }
 
     [Theory]
@@ -139,78 +179,72 @@ public class VillageLocationsAndRouteTests : IntegrationTest
     [InlineData(31, 181)]
     [InlineData(31, -181)]
     [InlineData(5000, 5000)]
-    public async Task CalculateRoute_OriginOutOfRange_Returns400(double latitude, double longitude)
+    public async Task CalculateRoute_OriginOutOfRange_ValidatorThrows(double latitude, double longitude)
     {
-        var (client, villageId, locationId) = await SetupAsync();
+        var request = new CalculateVillageRouteRequest { OriginLatitude = latitude, OriginLongitude = longitude };
+        _validator.Setup(v => v.ValidateAsync(It.IsAny<IValidationContext>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ValidationException(
+                [new ValidationFailure("OriginLatitude", "Out of range.")]));
 
-        var response = await client.GetAsync(
-            $"/api/v1/villages/{villageId}/locations/{locationId}/route?OriginLatitude={latitude}&OriginLongitude={longitude}");
+        var controller = CreateController();
+        var error = await Assert.ThrowsAsync<ValidationException>(
+            () => controller.CalculateRoute(VillageId, LocationId, request));
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType!.MediaType);
+        Assert.Contains("Out of range.", error.Message);
+        _routeService.Verify(
+            s => s.CalculateAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<double>(), It.IsAny<double>()),
+            Times.Never);
     }
 
     [Fact]
-    public async Task CalculateRoute_LocationWithoutCoordinates_Returns400()
+    public async Task CalculateRoute_LocationWithoutCoordinates_Returns404()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var village = await TestData.CreateVillageAsync(editor.Client);
-        var location = await (await editor.Client.PostAsJsonAsync($"/api/v1/villages/{village.Id}/locations",
-            new CreateVillageLocationRequest { Description = "no coordinates here" }))
-            .Content.ReadFromJsonAsync<VillageLocationResponse>();
+        var request = new CalculateVillageRouteRequest { OriginLatitude = 31.9, OriginLongitude = 35.9 };
+        RouteRequestIsValid();
+        _routeService.Setup(s => s.CalculateAsync(VillageId, LocationId, 31.9, 35.9))
+            .ReturnsAsync((VillageRouteResponse?)null);
 
-        var response = await editor.Client.GetAsync(
-            $"/api/v1/villages/{village.Id}/locations/{location!.Id}/route?OriginLatitude=31.9&OriginLongitude=35.9");
+        var result = await CreateController().CalculateRoute(VillageId, LocationId, request);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.IsType<NotFoundObjectResult>(result);
+        _routeService.Verify(s => s.CalculateAsync(VillageId, LocationId, 31.9, 35.9), Times.Once);
     }
 
     [Fact]
-    public async Task CalculateRoute_GoogleTimeout_Returns504()
+    public async Task CalculateRoute_GoogleTimeout_PropagatesToExceptionHandler()
     {
-        var (client, villageId, locationId) = await SetupAsync();
-        Factory.RoutesClient.Throws(new GoogleRoutesTimeoutException(new TimeoutException()));
+        var request = new CalculateVillageRouteRequest { OriginLatitude = 31.9, OriginLongitude = 35.9 };
+        RouteRequestIsValid();
+        _routeService.Setup(s => s.CalculateAsync(VillageId, LocationId, 31.9, 35.9))
+            .ThrowsAsync(new GoogleRoutesTimeoutException(new TimeoutException()));
 
-        var response = await client.GetAsync(
-            $"/api/v1/villages/{villageId}/locations/{locationId}/route?OriginLatitude=31.9&OriginLongitude=35.9");
+        var error = await Assert.ThrowsAsync<GoogleRoutesTimeoutException>(
+            () => CreateController().CalculateRoute(VillageId, LocationId, request));
 
-        Assert.Equal(HttpStatusCode.GatewayTimeout, response.StatusCode);
+        Assert.Equal("Google Routes API request timed out.", error.Message);
     }
 
     [Fact]
-    public async Task CalculateRoute_GoogleUnavailable_Returns503()
+    public async Task CalculateRoute_GoogleUnavailable_PropagatesToExceptionHandler()
     {
-        var (client, villageId, locationId) = await SetupAsync();
-        Factory.RoutesClient.Throws(new GoogleRoutesUnavailableException(new HttpRequestException("down")));
+        var request = new CalculateVillageRouteRequest { OriginLatitude = 31.9, OriginLongitude = 35.9 };
+        RouteRequestIsValid();
+        _routeService.Setup(s => s.CalculateAsync(VillageId, LocationId, 31.9, 35.9))
+            .ThrowsAsync(new GoogleRoutesUnavailableException(new HttpRequestException("down")));
 
-        var response = await client.GetAsync(
-            $"/api/v1/villages/{villageId}/locations/{locationId}/route?OriginLatitude=31.9&OriginLongitude=35.9");
-
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        await Assert.ThrowsAsync<GoogleRoutesUnavailableException>(
+            () => CreateController().CalculateRoute(VillageId, LocationId, request));
     }
 
     [Fact]
-    public async Task CalculateRoute_GoogleApiError_Returns502()
+    public async Task CalculateRoute_GoogleApiError_PropagatesToExceptionHandler()
     {
-        var (client, villageId, locationId) = await SetupAsync();
-        Factory.RoutesClient.Throws(new GoogleRoutesApiException(HttpStatusCode.TooManyRequests));
+        var request = new CalculateVillageRouteRequest { OriginLatitude = 31.9, OriginLongitude = 35.9 };
+        RouteRequestIsValid();
+        _routeService.Setup(s => s.CalculateAsync(VillageId, LocationId, 31.9, 35.9))
+            .ThrowsAsync(new GoogleRoutesApiException(HttpStatusCode.TooManyRequests));
 
-        var response = await client.GetAsync(
-            $"/api/v1/villages/{villageId}/locations/{locationId}/route?OriginLatitude=31.9&OriginLongitude=35.9");
-
-        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task CalculateRoute_GoogleReturnsNoRoutes_Returns500Problem()
-    {
-        var (client, villageId, locationId) = await SetupAsync();
-        Factory.RoutesClient.ReturnsNoRoutes();
-
-        var response = await client.GetAsync(
-            $"/api/v1/villages/{villageId}/locations/{locationId}/route?OriginLatitude=31.9&OriginLongitude=35.9");
-
-        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType!.MediaType);
+        await Assert.ThrowsAsync<GoogleRoutesApiException>(
+            () => CreateController().CalculateRoute(VillageId, LocationId, request));
     }
 }

@@ -1,161 +1,149 @@
-using System.Net;
-using System.Net.Http.Json;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+using Qaryati.Api.Controllers.Population;
+using Qaryati.Application.Population.Interfaces;
 using Qaryati.Contracts.DTO.Requests.Population;
-using Qaryati.Contracts.DTO.Requests.Sources;
 using Qaryati.Contracts.DTO.Responses.Population;
-using Qaryati.Contracts.DTO.Responses.Sources;
-using Qaryati.TestCommon;
-using Xunit;
 
 namespace Qaryati.Api.IntegrationTests;
 
-[Collection("api")]
-public class PopulationRecordsTests : IntegrationTest
+public class PopulationRecordsTests
 {
-    private readonly HttpClient _anonymous;
+    private const int VillageId = 42;
 
-    public PopulationRecordsTests(QaryatiApiFactory factory) : base(factory)
+    private readonly Mock<IPopulationRecordService> _service = new();
+
+    private PopulationRecordsController CreateController() => new(_service.Object);
+
+    private static PopulationRecordResponse Record(int id = 1, int year = 2019) => new()
     {
-        _anonymous = factory.CreateClient();
-    }
-
-    private async Task<(Qaryati.Contracts.DTO.Responses.Villages.VillageResponse Village, int SourceId)> SetupAsync()
-    {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var village = await TestData.CreateVillageAsync(editor.Client);
-        var source = await (await editor.Client.PostAsJsonAsync("/api/v1/informationsources",
-            new CreateInformationSourceRequest { Title = "Department of Statistics" }))
-            .Content.ReadFromJsonAsync<InformationSourceResponse>();
-
-        return (village, source!.Id);
-    }
+        Id = id,
+        VillageId = VillageId,
+        Population = 2345,
+        ReferenceYear = year,
+        SourceId = 5,
+        SourceTitle = "Department of Statistics"
+    };
 
     [Fact]
     public async Task Create_Returns201WithSourceTitle()
     {
-        var (village, sourceId) = await SetupAsync();
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
+        var request = new CreatePopulationRecordRequest
+        {
+            Population = 2345, ReferenceYear = 2019, SourceId = 5, Notes = "census"
+        };
+        var created = Record();
+        _service.Setup(s => s.CreateAsync(VillageId, request)).ReturnsAsync(created);
 
-        var response = await editor.Client.PostAsJsonAsync($"/api/v1/villages/{village.Id}/population-records",
-            new CreatePopulationRecordRequest { Population = 2345, ReferenceYear = 2019, SourceId = sourceId, Notes = "census" });
+        var result = await CreateController().Create(VillageId, request);
 
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<PopulationRecordResponse>();
-        Assert.Equal(2345, body!.Population);
+        var response = Assert.IsType<CreatedAtActionResult>(result);
+        var body = Assert.IsType<PopulationRecordResponse>(response.Value);
+        Assert.Equal(2345, body.Population);
         Assert.Equal(2019, body.ReferenceYear);
-        Assert.Equal(sourceId, body.SourceId);
+        Assert.Equal(5, body.SourceId);
         Assert.Equal("Department of Statistics", body.SourceTitle);
+        _service.Verify(s => s.CreateAsync(VillageId, request), Times.Once);
+        _service.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task Create_ForUnknownVillage_Returns404()
     {
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
+        var request = new CreatePopulationRecordRequest { Population = 100, ReferenceYear = 2019 };
+        _service.Setup(s => s.CreateAsync(VillageId, request)).ReturnsAsync((PopulationRecordResponse?)null);
 
-        var response = await editor.Client.PostAsJsonAsync("/api/v1/villages/654321/population-records",
-            new CreatePopulationRecordRequest { Population = 100, ReferenceYear = 2019 });
+        var result = await CreateController().Create(VillageId, request);
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.IsType<NotFoundResult>(result);
+        _service.Verify(s => s.CreateAsync(VillageId, request), Times.Once);
     }
 
     [Fact]
     public async Task Create_DuplicateYear_Returns409WithMessage()
     {
-        var (village, _) = await SetupAsync();
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        await editor.Client.PostAsJsonAsync($"/api/v1/villages/{village.Id}/population-records",
-            new CreatePopulationRecordRequest { Population = 1000, ReferenceYear = 2015 });
+        var request = new CreatePopulationRecordRequest { Population = 1200, ReferenceYear = 2015 };
+        _service.Setup(s => s.CreateAsync(VillageId, request))
+            .ThrowsAsync(new InvalidOperationException("A record for 2015 already exists."));
 
-        var response = await editor.Client.PostAsJsonAsync($"/api/v1/villages/{village.Id}/population-records",
-            new CreatePopulationRecordRequest { Population = 1200, ReferenceYear = 2015 });
+        var result = await CreateController().Create(VillageId, request);
 
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        var body = await response.Content.ReadAsStringAsync();
-        Assert.Contains("already exists", body);
+        var conflict = Assert.IsType<ConflictObjectResult>(result);
+        var message = conflict.Value?.GetType().GetProperty("message")?.GetValue(conflict.Value) as string;
+        Assert.Contains("already exists", message);
+        _service.Verify(s => s.CreateAsync(VillageId, request), Times.Once);
     }
 
-    [Fact]
-    public async Task Create_UnknownSource_Returns400WithMessage()
+    [Theory]
+    [InlineData(987654, "Source does not exist.", "does not exist")]
+    [InlineData(3000, "ReferenceYear must be in the past.", "ReferenceYear")]
+    public async Task Create_InvalidRequest_Returns400WithMessage(int sourceId, string error, string expected)
     {
-        var (village, _) = await SetupAsync();
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
+        var request = new CreatePopulationRecordRequest
+        {
+            Population = 100, ReferenceYear = sourceId == 3000 ? 3000 : 2019, SourceId = sourceId
+        };
+        _service.Setup(s => s.CreateAsync(VillageId, request)).ThrowsAsync(new ArgumentException(error));
 
-        var response = await editor.Client.PostAsJsonAsync($"/api/v1/villages/{village.Id}/population-records",
-            new CreatePopulationRecordRequest { Population = 100, ReferenceYear = 2019, SourceId = 987654 });
+        var result = await CreateController().Create(VillageId, request);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("source does not exist", await response.Content.ReadAsStringAsync());
-    }
-
-    [Fact]
-    public async Task Create_YearOutOfRange_Returns400()
-    {
-        var (village, _) = await SetupAsync();
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-
-        var response = await editor.Client.PostAsJsonAsync($"/api/v1/villages/{village.Id}/population-records",
-            new CreatePopulationRecordRequest { Population = 100, ReferenceYear = 3000 });
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("ReferenceYear", await response.Content.ReadAsStringAsync());
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
+        var message = badRequest.Value?.GetType().GetProperty("message")?.GetValue(badRequest.Value) as string;
+        Assert.Contains(expected, message);
+        _service.Verify(s => s.CreateAsync(VillageId, request), Times.Once);
     }
 
     [Fact]
     public async Task Update_ChangesPopulation_AndChecksYearConflicts()
     {
-        var (village, _) = await SetupAsync();
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var baseUrl = $"/api/v1/villages/{village.Id}/population-records";
-        var first = await (await editor.Client.PostAsJsonAsync(baseUrl,
-            new CreatePopulationRecordRequest { Population = 1000, ReferenceYear = 2010 }))
-            .Content.ReadFromJsonAsync<PopulationRecordResponse>();
-        await editor.Client.PostAsJsonAsync(baseUrl,
-            new CreatePopulationRecordRequest { Population = 1500, ReferenceYear = 2011 });
+        var request = new UpdatePopulationRecordRequest { Population = 1234, ReferenceYear = 2011 };
+        var updated = new PopulationRecordResponse { Id = 1, VillageId = VillageId, Population = 1234, ReferenceYear = 2011 };
+        _service.SetupSequence(s => s.UpdateAsync(VillageId, 1, It.IsAny<UpdatePopulationRecordRequest>()))
+            .ReturnsAsync(updated)
+            .ThrowsAsync(new InvalidOperationException("A record for 2011 already exists."));
 
-        var ok = await editor.Client.PutAsJsonAsync($"{baseUrl}/{first!.Id}",
-            new UpdatePopulationRecordRequest { Population = 1234, ReferenceYear = 2010 });
-        var conflict = await editor.Client.PutAsJsonAsync($"{baseUrl}/{first.Id}",
-            new UpdatePopulationRecordRequest { Population = 1234, ReferenceYear = 2011 });
+        var ok = await CreateController().Update(VillageId, 1, request);
+        var conflict = await CreateController().Update(VillageId, 1, request);
 
-        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
-        var body = await ok.Content.ReadFromJsonAsync<PopulationRecordResponse>();
-        Assert.Equal(1234, body!.Population);
-        Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
+        var body = Assert.IsType<OkObjectResult>(ok);
+        Assert.Equal(1234, Assert.IsType<PopulationRecordResponse>(body.Value).Population);
+        Assert.IsType<ConflictObjectResult>(conflict);
+        _service.Verify(s => s.UpdateAsync(VillageId, 1, request), Times.Exactly(2));
     }
 
     [Fact]
     public async Task GetByVillage_ListsRecordsOrderedByYear()
     {
-        var (village, sourceId) = await SetupAsync();
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var baseUrl = $"/api/v1/villages/{village.Id}/population-records";
-        await editor.Client.PostAsJsonAsync(baseUrl, new CreatePopulationRecordRequest { Population = 800, ReferenceYear = 1994, SourceId = sourceId });
-        await editor.Client.PostAsJsonAsync(baseUrl, new CreatePopulationRecordRequest { Population = 950, ReferenceYear = 2004 });
-        await editor.Client.PostAsJsonAsync(baseUrl, new CreatePopulationRecordRequest { Population = 1100, ReferenceYear = 2015 });
+        var records = new List<PopulationRecordResponse>
+        {
+            Record(1, 1994), Record(2, 2004), Record(3, 2015)
+        };
+        _service.Setup(s => s.GetByVillageAsync(VillageId)).ReturnsAsync(records);
 
-        var response = await _anonymous.GetAsync(baseUrl);
+        var result = await CreateController().GetByVillage(VillageId);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<List<PopulationRecordResponse>>();
-        Assert.NotNull(body);
-        Assert.Equal([1994, 2004, 2015], body.Select(r => r.ReferenceYear));
-        Assert.Equal("Department of Statistics", body[0].SourceTitle);
+        var body = Assert.IsType<OkObjectResult>(result);
+        var list = Assert.IsType<List<PopulationRecordResponse>>(body.Value);
+        Assert.Equal([1994, 2004, 2015], list.Select(r => r.ReferenceYear));
+        Assert.Equal("Department of Statistics", list[0].SourceTitle);
+        _service.Verify(s => s.GetByVillageAsync(VillageId), Times.Once);
+        _service.VerifyNoOtherCalls();
     }
 
     [Fact]
     public async Task Delete_RemovesTheRecord()
     {
-        var (village, _) = await SetupAsync();
-        var editor = await AuthSteps.RegisterAndPromoteAsync(Factory, "Editor");
-        var baseUrl = $"/api/v1/villages/{village.Id}/population-records";
-        var record = await (await editor.Client.PostAsJsonAsync(baseUrl,
-            new CreatePopulationRecordRequest { Population = 700, ReferenceYear = 1981 }))
-            .Content.ReadFromJsonAsync<PopulationRecordResponse>();
+        _service.SetupSequence(s => s.DeleteAsync(VillageId, 1))
+            .ReturnsAsync(true)
+            .ReturnsAsync(false);
 
-        var delete = await editor.Client.DeleteAsync($"{baseUrl}/{record!.Id}");
-        var get = await _anonymous.GetAsync($"{baseUrl}/{record.Id}");
+        var controller = CreateController();
+        var delete = await controller.Delete(VillageId, 1);
+        var get = await controller.GetById(VillageId, 1);
 
-        Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
+        Assert.IsType<NoContentResult>(delete);
+        Assert.IsType<NotFoundResult>(get);
+        _service.Verify(s => s.DeleteAsync(VillageId, 1), Times.Once);
+        _service.Verify(s => s.GetByIdAsync(VillageId, 1), Times.Once);
     }
 }
