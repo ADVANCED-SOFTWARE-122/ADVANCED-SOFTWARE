@@ -1,8 +1,13 @@
+#pragma warning disable EF1001
+
 using System.Collections;
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Query;
+using Microsoft.EntityFrameworkCore.Query.Internal;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
 using Qaryati.Infrastructure.Persistence;
 
@@ -54,6 +59,22 @@ internal static class MockDb
 
     public static void Use<T>(this Mock<QaryatiDbContext> context, Mock<DbSet<T>> set) where T : class =>
         context.Setup(c => c.Set<T>()).Returns(set.Object);
+
+    public static void UseRawSql(this Mock<QaryatiDbContext> context, Func<string, object?[], object?> execute)
+    {
+        var typeMappings = new Mock<ITypeMappingSource>();
+        typeMappings.Setup(m => m.FindMapping(It.IsAny<Type>())).Returns(new BoolTypeMapping("boolean"));
+
+        var dependencies = new Mock<IRelationalDatabaseFacadeDependencies>();
+        dependencies.SetupGet(d => d.QueryProvider).Returns(new TestRawSqlQueryProvider(execute));
+        dependencies.SetupGet(d => d.TypeMappingSource).Returns(typeMappings.Object);
+
+        var services = new Mock<IServiceProvider>();
+        services.Setup(s => s.GetService(typeof(IDatabaseFacadeDependencies))).Returns(dependencies.Object);
+
+        context.As<IInfrastructure<IServiceProvider>>().SetupGet(c => c.Instance).Returns(services.Object);
+        context.SetupGet(c => c.Database).Returns(new DatabaseFacade(context.Object));
+    }
 }
 
 internal sealed class TestAsyncQueryProvider<T>(IQueryProvider inner) : IAsyncQueryProvider
@@ -132,4 +153,54 @@ internal sealed class TestAsyncEnumerator<T>(IEnumerator<T> inner) : IAsyncEnume
         inner.Dispose();
         return ValueTask.CompletedTask;
     }
+}
+
+internal sealed class TestRawSqlQueryProvider(Func<string, object?[], object?> execute) : IAsyncQueryProvider
+{
+    public IQueryable CreateQuery(Expression expression) => throw new NotSupportedException();
+
+    public IQueryable<TElement> CreateQuery<TElement>(Expression expression) =>
+        new TestRawSqlQueryable<TElement>(this, expression);
+
+    public object? Execute(Expression expression) => Resolve(expression);
+
+    public TResult Execute<TResult>(Expression expression) => (TResult)Resolve(expression)!;
+
+    public TResult ExecuteAsync<TResult>(Expression expression, CancellationToken cancellationToken = default)
+    {
+        var result = Resolve(expression);
+        var resultType = typeof(TResult).GetGenericArguments().FirstOrDefault();
+        if (resultType is null) return (TResult)result!;
+
+        var fromResult = typeof(Task).GetMethods()
+            .Single(m => m.Name == nameof(Task.FromResult) && m.IsGenericMethodDefinition)
+            .MakeGenericMethod(resultType);
+        return (TResult)fromResult.Invoke(null, [result])!;
+    }
+
+    private object? Resolve(Expression expression)
+    {
+        var root = FindRoot(expression) ?? throw new NotSupportedException(expression.ToString());
+        var args = (object?[])((ConstantExpression)root.Argument).Value!;
+        return execute(root.Sql, args);
+    }
+
+    private static SqlQueryRootExpression? FindRoot(Expression expression) => expression switch
+    {
+        SqlQueryRootExpression root => root,
+        MethodCallExpression call => call.Arguments.Select(FindRoot).FirstOrDefault(r => r is not null),
+        UnaryExpression unary => FindRoot(unary.Operand),
+        _ => null
+    };
+}
+
+internal sealed class TestRawSqlQueryable<T>(IQueryProvider provider, Expression expression) : IQueryable<T>
+{
+    public Type ElementType => typeof(T);
+    public Expression Expression => expression;
+    public IQueryProvider Provider => provider;
+
+    public IEnumerator<T> GetEnumerator() => throw new NotSupportedException();
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
