@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
-using global::CsvHelper;
-using global::CsvHelper.Configuration;
+using CsvHelper;
+using CsvHelper.Configuration;
 using Qaryati.Application.Imports;
 using Qaryati.Contracts.Enums.Imports;
 
@@ -11,6 +11,20 @@ namespace Qaryati.Infrastructure.Imports;
 public class CsvImportParser : IImportParser
 {
     public ImportFormat Format => ImportFormat.Csv;
+
+    private static async Task<bool> ReadSafelyAsync(
+        CsvReader csv)
+    {
+        try
+        {
+            return await csv.ReadAsync();
+        }
+        catch (CsvHelperException)
+        {
+            throw new ImportParsingException(
+                "Malformed CSV file.");
+        }
+    }
 
     public async IAsyncEnumerable<ImportRow<T>> ParseAsync<T>(
         Stream stream,
@@ -32,19 +46,28 @@ public class CsvImportParser : IImportParser
                 args => args.Header.Trim().ToLowerInvariant(),
 
             TrimOptions = TrimOptions.Trim,
-            IgnoreBlankLines = true
+            IgnoreBlankLines = true,
+            ExceptionMessagesContainRawData = false
         };
 
         using var csv = new CsvReader(reader, configuration);
 
-        if (!await csv.ReadAsync())
+        if (!await ReadSafelyAsync(csv))
             yield break;
 
-        csv.ReadHeader();
+        try
+        {
+            csv.ReadHeader();
+        }
+        catch (CsvHelperException)
+        {
+            throw new ImportParsingException(
+                "Invalid CSV header.");
+        }
 
         int rowNumber = 0;
 
-        while (await csv.ReadAsync())
+        while (await ReadSafelyAsync(csv))
         {
             cancellationToken.ThrowIfCancellationRequested();
 

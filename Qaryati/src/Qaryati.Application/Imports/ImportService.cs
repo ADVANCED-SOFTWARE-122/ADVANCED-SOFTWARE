@@ -156,6 +156,16 @@ public class ImportService : IImportService
                 "File",
                 "Malformed JSON file.");
         }
+        catch (ImportParsingException)
+        {
+            result.Status = "Stopped";
+
+            AddError(
+                result,
+                result.TotalRecords + 1,
+                "File",
+                "Malformed import file.");
+        }
 
         if (batch.Count > 0)
         {
@@ -349,6 +359,10 @@ public class ImportService : IImportService
             await save(records, cancellationToken);
 
             result.ImportedRecords += records.Count;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception) when
             (!cancellationToken.IsCancellationRequested)
