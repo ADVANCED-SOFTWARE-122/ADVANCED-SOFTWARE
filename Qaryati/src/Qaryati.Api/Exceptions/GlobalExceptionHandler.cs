@@ -3,6 +3,7 @@ using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Qaryati.Application.Exceptions;
+using Qaryati.Application.Recommendations;
 using Qaryati.Infrastructure.GoogleMaps.Exceptions;
 
 namespace Qaryati.Exceptions;
@@ -54,6 +55,8 @@ PublicFacilityNotFoundException =>
 (404, "Public facility not found", exception.Message),
 EconomicActivityNotFoundException =>
 (404, "Economic activity not found", exception.Message),
+RecommendationVillageNotFoundException =>
+(404, "Village not found", exception.Message),
 VillageRelationshipNotFoundException => (404, "Village relationship not found", exception.Message),
 DuplicateVillageRelationshipException => (409, "Duplicate village relationship", exception.Message),
 _ =>
