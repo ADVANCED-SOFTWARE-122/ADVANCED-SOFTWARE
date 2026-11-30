@@ -25,7 +25,8 @@ using Qaryati.Infrastructure.GoogleMaps.Services;
 using Qaryati.Application.Heritage.Interfaces;
 using Qaryati.Application.Facilities.Interfaces;
 using Qaryati.Application.Economy.Interfaces;
-
+using Qaryati.Application.Geography;
+using Qaryati.Application.Recommendations;
 namespace Qaryati.Infrastructure;
 
 public static class DependencyInjection
@@ -70,6 +71,10 @@ public static class DependencyInjection
         services.AddScoped<IPublicFacilityRepository, PublicFacilityRepository>();
         services.AddScoped<IEconomicActivityRepository, EconomicActivityRepository>();
         services.AddScoped<IVillageRelationshipRepository, VillageRelationshipRepository>();
+        services.AddScoped<IGeoSearchRepository, GeoSearchRepository>();
+        services.AddScoped<IGeoSearchService, GeoSearchService>();
+        services.AddScoped<IVillageRecommendationService, VillageRecommendationService>();
+        services.AddScoped<IVillageRecommendationRepository, VillageRecommendationRepository>();
         return services;
     }
 }

@@ -30,6 +30,8 @@ using Qaryati.Application.Mappers;
 using Qaryati.Application.Villages.Interfaces;
 using Qaryati.Application.Villages.Classes;
 using Qaryati.Application.Villages.Mappers;
+using Qaryati.Application.Geography;
+using Qaryati.Application.Recommendations;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
@@ -83,6 +85,8 @@ builder.Services.AddScoped<IValidator<PopulationImportRequest>, PopulationImport
 builder.Services.AddScoped<ImportValidationPipeline<VillageImportRequest>>();
 builder.Services.AddScoped<ImportValidationPipeline<PopulationImportRequest>>();
 builder.Services.AddScoped<IImportService, ImportService>();
+builder.Services.AddScoped<IGeoSearchService, GeoSearchService>();
+builder.Services.AddScoped<IVillageRecommendationService, VillageRecommendationService>();
 var app = builder.Build();
 app.UseExceptionHandler();
 await IdentitySeeder.SeedAsync(app.Services);
