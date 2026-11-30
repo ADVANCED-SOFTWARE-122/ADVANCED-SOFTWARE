@@ -17,6 +17,7 @@ public class ConstraintTests
         };
         var context = MockDb.Context();
         context.Use(MockDb.Set(villages));
+        context.UseRawSql((_, args) => villages.Any(v => v.Slug == (string?)args[0]));
         var repository = new VillageRepository(
             context.Object,
             new Qaryati.Infrastructure.Sorting.Village.Classes.VillageSortStrategyResolver([]));
