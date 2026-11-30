@@ -18,10 +18,11 @@ public class VillageRepositoryTests
         UpdatedAtUtc = DateTime.UtcNow
     };
 
-    private static VillageRepository CreateRepository(Mock<Microsoft.EntityFrameworkCore.DbSet<Village>> set)
+    private static VillageRepository CreateRepository(List<Village> data)
     {
         var context = MockDb.Context();
-        context.Use(set);
+        context.Use(MockDb.Set(data));
+        context.UseRawSql((_, args) => data.Any(v => v.Slug == (string?)args[0]));
         return new VillageRepository(context.Object, new VillageSortStrategyResolver(
         [
             new VillageNameSortStrategy(),
@@ -35,7 +36,7 @@ public class VillageRepositoryTests
     public async Task AddAsync_ThenGetById_ReturnsSameVillage()
     {
         var data = new List<Village>();
-        var repository = CreateRepository(MockDb.Set(data));
+        var repository = CreateRepository(data);
         var village = NewVillage("repo-roundtrip", "Roundtrip Village");
 
         await repository.AddAsync(village);
@@ -57,7 +58,7 @@ public class VillageRepositoryTests
             NewVillage("repo-page-b", "Paged B"),
             NewVillage("repo-page-c", "Paged C")
         };
-        var repository = CreateRepository(MockDb.Set(data));
+        var repository = CreateRepository(data);
 
         var page2 = await repository.GetAllAsync(null, null, 2, 2, VillageSortBy.Name, SortDirection.Asc);
 
@@ -73,7 +74,7 @@ public class VillageRepositoryTests
             NewVillage("repo-search-hit", "Zamalek Town"),
             NewVillage("repo-search-miss", "Something Else")
         };
-        var repository = CreateRepository(MockDb.Set(data));
+        var repository = CreateRepository(data);
 
         var result = await repository.GetAllAsync("Zamalek Town", null, 1, 10, VillageSortBy.Name, SortDirection.Asc);
 
@@ -89,7 +90,7 @@ public class VillageRepositoryTests
             NewVillage("repo-gov-a", "Gov A", "Ajloun"),
             NewVillage("repo-gov-b", "Gov B", "Karak")
         };
-        var repository = CreateRepository(MockDb.Set(data));
+        var repository = CreateRepository(data);
 
         var result = await repository.GetAllAsync(null, "Karak", 1, 10, VillageSortBy.Name, SortDirection.Asc);
 
@@ -105,7 +106,7 @@ public class VillageRepositoryTests
             NewVillage("repo-sort-a", "AAA"),
             NewVillage("repo-sort-z", "ZZZ")
         };
-        var repository = CreateRepository(MockDb.Set(data));
+        var repository = CreateRepository(data);
 
         var result = await repository.GetAllAsync(null, null, 1, 10, VillageSortBy.Name, SortDirection.Desc);
 
@@ -118,7 +119,7 @@ public class VillageRepositoryTests
     public async Task SlugExistsAsync_TrueOnlyForSavedSlugs()
     {
         var data = new List<Village> { NewVillage("repo-slug", "Slug Village") };
-        var repository = CreateRepository(MockDb.Set(data));
+        var repository = CreateRepository(data);
 
         Assert.True(await repository.SlugExistsAsync("repo-slug"));
         Assert.False(await repository.SlugExistsAsync("this-slug-is-not-there"));
@@ -133,7 +134,7 @@ public class VillageRepositoryTests
             Name = "Old Name", Language = "ar", Type = Qaryati.Domain.Enums.VillageNameType.Historical
         });
         var data = new List<Village> { village };
-        var repository = CreateRepository(MockDb.Set(data));
+        var repository = CreateRepository(data);
 
         var deleted = await repository.DeleteAsync(village.Id);
         await repository.SaveChangesAsync();
