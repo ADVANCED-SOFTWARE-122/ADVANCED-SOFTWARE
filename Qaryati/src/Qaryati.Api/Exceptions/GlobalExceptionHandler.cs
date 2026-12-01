@@ -29,45 +29,23 @@ CancellationToken cancellationToken = default)
 {
 var (statusCode, title, detail) = exception switch
 {
-ValidationException =>
-(400, "Validation failed",
-"One or more validation errors occurred."),
-
-VillageNotFoundException =>
-(404, "Village not found", exception.Message),
-
-HistoricalEventNotFoundException =>
-(404, "Historical event not found", exception.Message),
-
-GoogleRoutesTimeoutException =>
-(504, "Gateway Timeout",
-"The route calculation service timed out."),
-
-GoogleRoutesUnavailableException =>
-(503, "Service Unavailable",
-"The route calculation service is unavailable."),
-
-GoogleRoutesApiException =>
-(502, "Bad Gateway",
-"The route calculation service returned an error."),
-HeritageSiteNotFoundException =>
-(404, "Heritage site not found", exception.Message),
-PublicFacilityNotFoundException =>
-(404, "Public facility not found", exception.Message),
-EconomicActivityNotFoundException =>
-(404, "Economic activity not found", exception.Message),
-RecommendationVillageNotFoundException =>
-(404, "Village not found", exception.Message),
-GraphVillageNotFoundException =>
-    (404, "Village not found", exception.Message),
-InvalidGraphQueryException =>
-    (400, "Invalid graph request", exception.Message),
+ValidationException =>(400, "Validation failed","One or more validation errors occurred."),
+VillageNotFoundException =>(404, "Village not found", exception.Message),
+HistoricalEventNotFoundException =>(404, "Historical event not found", exception.Message),
+GoogleRoutesTimeoutException =>(504, "Gateway Timeout","The route calculation service timed out."),
+GoogleRoutesUnavailableException =>(503, "Service Unavailable","The route calculation service is unavailable."),
+GoogleRoutesApiException =>(502, "Bad Gateway","The route calculation service returned an error."),
+HeritageSiteNotFoundException =>(404, "Heritage site not found", exception.Message),
+PublicFacilityNotFoundException =>(404, "Public facility not found", exception.Message),
+EconomicActivityNotFoundException =>(404, "Economic activity not found", exception.Message),
+RecommendationVillageNotFoundException =>(404, "Village not found", exception.Message),
+GraphVillageNotFoundException =>(404, "Village not found", exception.Message),
+InvalidGraphQueryException =>(400, "Invalid graph request", exception.Message),
+RouteVillageMissingException =>(404, "Village not found", exception.Message),
+RouteCostUnavailableException =>(503, "Route unavailable", exception.Message),
 VillageRelationshipNotFoundException => (404, "Village relationship not found", exception.Message),
 DuplicateVillageRelationshipException => (409, "Duplicate village relationship", exception.Message),
-_ =>
-(500, "Internal Server Error",
-"An unexpected error occurred.")
-};
+_ =>(500, "Internal Server Error","An unexpected error occurred.")};
 
 if (statusCode >= 500)
 {

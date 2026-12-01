@@ -29,6 +29,8 @@ using Qaryati.Application.Geography;
 using Qaryati.Application.Recommendations;
 using Qaryati.Application.VillageGraph;
 using Qaryati.Application.VillageGraph.Strategies;
+using Qaryati.Application.Routes;
+using Qaryati.Application.Routes.Strategies;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
@@ -82,6 +84,9 @@ builder.Services.AddScoped<IGraphComponentStrategy, WeakComponentsStrategy>();
 builder.Services.AddScoped<IGraphComponentStrategy, StrongComponentsStrategy>();
 builder.Services.AddScoped<IGraphPathStrategy, BfsShortestPathStrategy>();
 builder.Services.AddScoped<IGraphCycleStrategy, DirectedCycleStrategy>();
+builder.Services.AddScoped<IRouteOptimizationService,RouteOptimizationService>();
+builder.Services.AddScoped<IRouteOrderingStrategy,NearestNeighborRouteStrategy>();
+builder.Services.AddScoped<IRouteOrderingStrategy,TwoOptRouteStrategy>();
 
 var app = builder.Build();
 app.UseExceptionHandler();
