@@ -93,6 +93,7 @@ builder.Services.AddScoped<IGeographicClusteringService, GeographicClusteringSer
 builder.Services.AddScoped<IGeographicClusteringStrategy, DbscanClusteringStrategy>();
 builder.Services.AddScoped<IGeographicClusteringStrategy, KMeansClusteringStrategy>();
 
+
 var app = builder.Build();
 app.UseExceptionHandler();
 await IdentitySeeder.SeedAsync(app.Services);
