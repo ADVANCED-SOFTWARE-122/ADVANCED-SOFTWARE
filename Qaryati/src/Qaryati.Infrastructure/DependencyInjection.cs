@@ -82,6 +82,7 @@ public static class DependencyInjection
         services.AddScoped<IRouteVillageRepository,RouteVillageRepository>();
         services.AddScoped<IRouteCostProvider,StraightLineRouteCostProvider>();
         services.AddScoped<IRouteCostProvider,DrivingRouteCostProvider>();
+        services.AddScoped<IGovernorateAnalyticsRepository, GovernorateAnalyticsRepository>();
         return services;
     }
 }

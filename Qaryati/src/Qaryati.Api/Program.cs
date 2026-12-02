@@ -99,6 +99,7 @@ builder.Services.AddScoped<IGraphCycleStrategy, DirectedCycleStrategy>();
 builder.Services.AddScoped<IRouteOptimizationService,RouteOptimizationService>();
 builder.Services.AddScoped<IRouteOrderingStrategy,NearestNeighborRouteStrategy>();
 builder.Services.AddScoped<IRouteOrderingStrategy,TwoOptRouteStrategy>();
+builder.Services.AddScoped<IGovernorateAnalyticsService, GovernorateAnalyticsService>();
 
 var app = builder.Build();
 app.UseExceptionHandler();
