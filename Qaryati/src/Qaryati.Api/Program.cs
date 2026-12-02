@@ -33,6 +33,8 @@ using Qaryati.Application.Routes;
 using Qaryati.Application.Routes.Strategies;
 using Qaryati.Application.Clustering;
 using Qaryati.Application.Clustering.Strategies;
+using Qaryati.Application.GeoAnomalies;
+using Qaryati.Application.GeoAnomalies.Strategies;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
@@ -92,7 +94,11 @@ builder.Services.AddScoped<IRouteOrderingStrategy,TwoOptRouteStrategy>();
 builder.Services.AddScoped<IGeographicClusteringService, GeographicClusteringService>();
 builder.Services.AddScoped<IGeographicClusteringStrategy, DbscanClusteringStrategy>();
 builder.Services.AddScoped<IGeographicClusteringStrategy, KMeansClusteringStrategy>();
-
+builder.Services.AddScoped<IGeoAnomalyService, GeoAnomalyService>();
+builder.Services.AddScoped<IGeoAnomalyStrategy, InvalidCoordinatesStrategy>();
+builder.Services.AddScoped<IGeoAnomalyStrategy, DuplicateCoordinatesStrategy>();
+builder.Services.AddScoped<IGeoAnomalyStrategy, IsolatedVillageStrategy>();
+builder.Services.AddScoped<IGeoAnomalyStrategy, StatisticalOutlierStrategy>();
 
 var app = builder.Build();
 app.UseExceptionHandler();
