@@ -86,6 +86,7 @@ public static class DependencyInjection
         services.AddScoped<IGovernorateAnalyticsRepository, GovernorateAnalyticsRepository>();
         services.AddScoped<IClusterVillageRepository, ClusterVillageRepository>();
         services.AddScoped<IGeoAnomalyRepository, GeoAnomalyRepository>();
+        services.AddScoped<IHeritagePriorityRepository, HeritagePriorityRepository>();
         return services;
     }
 }
