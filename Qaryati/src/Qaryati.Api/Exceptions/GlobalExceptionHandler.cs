@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Qaryati.Application.Exceptions;
 using Qaryati.Application.PopulationAnalytics;
+using Qaryati.Application.PopulationForecasting;
 using Qaryati.Application.Recommendations;
 using Qaryati.Application.VillageGraph;
 using Qaryati.Infrastructure.GoogleMaps.Exceptions;
@@ -48,6 +49,8 @@ RouteCostUnavailableException =>(503, "Route unavailable", exception.Message),
 VillageRelationshipNotFoundException => (404, "Village relationship not found", exception.Message),
 DuplicateVillageRelationshipException => (409, "Duplicate village relationship", exception.Message),
 PopulationAnalyticsVillageNotFoundException =>(404, "Village not found", exception.Message),
+ForecastVillageNotFoundException => (404, "Village not found", exception.Message),
+InsufficientForecastDataException => (422, "Insufficient historical data", exception.Message),
 _ =>(500, "Internal Server Error","An unexpected error occurred.")};
 
 if (statusCode >= 500)
