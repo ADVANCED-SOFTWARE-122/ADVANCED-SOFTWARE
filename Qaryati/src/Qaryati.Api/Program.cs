@@ -38,6 +38,8 @@ using Qaryati.Application.Clustering;
 using Qaryati.Application.Clustering.Strategies;
 using Qaryati.Application.GeoAnomalies;
 using Qaryati.Application.GeoAnomalies.Strategies;
+using Qaryati.Application.PopulationAnalytics;
+using Qaryati.Application.PopulationAnalytics.Strategies;
 using Qaryati.Application.HeritagePreservation;
 var builder = WebApplication.CreateBuilder(args);
 
@@ -113,6 +115,9 @@ builder.Services.AddScoped<IGeoAnomalyStrategy, InvalidCoordinatesStrategy>();
 builder.Services.AddScoped<IGeoAnomalyStrategy, DuplicateCoordinatesStrategy>();
 builder.Services.AddScoped<IGeoAnomalyStrategy, IsolatedVillageStrategy>();
 builder.Services.AddScoped<IGeoAnomalyStrategy, StatisticalOutlierStrategy>();
+builder.Services.AddScoped<IPopulationGrowthStrategy, IntervalGrowthStrategy>();
+builder.Services.AddScoped<IPopulationGrowthStrategy, AnnualizedGrowthStrategy>();
+builder.Services.AddScoped<Qaryati.Application.PopulationAnalytics.IPopulationAnalyticsService, PopulationAnalyticsService>();
 builder.Services.AddScoped<HeritagePriorityScoringEngine>();
 builder.Services.AddScoped<HeritagePrioritySensitivityAnalyzer>();
 builder.Services.AddScoped<IHeritagePriorityService, HeritagePriorityService>();
