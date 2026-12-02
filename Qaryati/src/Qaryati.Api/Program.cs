@@ -39,6 +39,8 @@ using Qaryati.Application.PopulationAnalytics;
 using Qaryati.Application.PopulationAnalytics.Strategies;
 using Qaryati.Application.PopulationForecasting;
 using Qaryati.Application.PopulationForecasting.Strategies;
+using Qaryati.Application.PopulationDensity;
+using Qaryati.Application.PopulationDensity.Strategies;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
@@ -109,6 +111,9 @@ builder.Services.AddScoped<Qaryati.Application.PopulationAnalytics.IPopulationAn
 builder.Services.AddScoped<IPopulationForecastService, PopulationForecastService>();
 builder.Services.AddScoped<IPopulationForecastStrategy, LinearRegressionForecastStrategy>();
 builder.Services.AddScoped<IPopulationForecastStrategy, ExponentialForecastStrategy>();
+builder.Services.AddScoped<IPopulationDensityService, PopulationDensityService>();
+builder.Services.AddScoped<IDensityYearStrategy, ExactYearDensityStrategy>();
+builder.Services.AddScoped<IDensityYearStrategy, AsOfYearDensityStrategy>();
 var app = builder.Build();
 app.UseExceptionHandler();
 await IdentitySeeder.SeedAsync(app.Services);
