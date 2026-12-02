@@ -30,7 +30,8 @@ public class MigrationTests
             "20261028121141_FixVillageNameSource",
             "20261028185704_AddVillageImages",
             "20261113161049_AddHistoricalEventSource",
-            "20261125072930_ConfigureVillageRelationships"
+            "20261125072930_ConfigureVillageRelationships",
+            "20261202065704_AddGovernorateAnalyticsViews"
         };
 
         Assert.Equal(expected, Migrations().Select(migration => migration.Id));
