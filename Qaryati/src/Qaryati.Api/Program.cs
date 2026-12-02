@@ -44,6 +44,8 @@ using Qaryati.Application.PopulationForecasting;
 using Qaryati.Application.PopulationForecasting.Strategies;
 using Qaryati.Application.PopulationDensity;
 using Qaryati.Application.PopulationDensity.Strategies;
+using Qaryati.Application.HistoryTimeline;
+using Qaryati.Application.HistoryTimeline.Strategies;
 using Qaryati.Application.HeritagePreservation;
 var builder = WebApplication.CreateBuilder(args);
 
@@ -128,6 +130,9 @@ builder.Services.AddScoped<IPopulationForecastStrategy, ExponentialForecastStrat
 builder.Services.AddScoped<IPopulationDensityService, PopulationDensityService>();
 builder.Services.AddScoped<IDensityYearStrategy, ExactYearDensityStrategy>();
 builder.Services.AddScoped<IDensityYearStrategy, AsOfYearDensityStrategy>();
+builder.Services.AddScoped<IHistoryTimelineService, HistoryTimelineService>();
+builder.Services.AddScoped<ITimelineGroupingStrategy, DecadeTimelineStrategy>();
+builder.Services.AddScoped<ITimelineGroupingStrategy, GapTimelineStrategy>();
 builder.Services.AddScoped<HeritagePriorityScoringEngine>();
 builder.Services.AddScoped<HeritagePrioritySensitivityAnalyzer>();
 builder.Services.AddScoped<IHeritagePriorityService, HeritagePriorityService>();

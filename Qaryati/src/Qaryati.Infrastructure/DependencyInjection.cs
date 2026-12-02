@@ -91,6 +91,7 @@ public static class DependencyInjection
         services.AddScoped<Application.PopulationAnalytics.IPopulationAnalyticsService, PopulationAnalyticsService>();
         services.AddScoped<IPopulationForecastRepository, PopulationForecastRepository>();
         services.AddScoped<IPopulationDensityRepository, PopulationDensityRepository>();
+        services.AddScoped<IHistoryTimelineRepository, HistoryTimelineRepository>();
         services.AddScoped<IHeritagePriorityRepository, HeritagePriorityRepository>();
         return services;
     }
