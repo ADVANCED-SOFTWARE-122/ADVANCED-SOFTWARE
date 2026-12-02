@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Qaryati.Application.Exceptions;
 using Qaryati.Application.PopulationAnalytics;
+using Qaryati.Application.PopulationDensity;
 using Qaryati.Application.PopulationForecasting;
 using Qaryati.Application.Recommendations;
 using Qaryati.Application.VillageGraph;
@@ -51,6 +52,7 @@ DuplicateVillageRelationshipException => (409, "Duplicate village relationship",
 PopulationAnalyticsVillageNotFoundException =>(404, "Village not found", exception.Message),
 ForecastVillageNotFoundException => (404, "Village not found", exception.Message),
 InsufficientForecastDataException => (422, "Insufficient historical data", exception.Message),
+DensityVillageNotFoundException => (404, "Village not found", exception.Message),
 _ =>(500, "Internal Server Error","An unexpected error occurred.")};
 
 if (statusCode >= 500)
