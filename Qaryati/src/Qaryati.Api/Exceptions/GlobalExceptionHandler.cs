@@ -55,7 +55,6 @@ InsufficientForecastDataException => (422, "Insufficient historical data", excep
 DensityVillageNotFoundException => (404, "Village not found", exception.Message),
 TimelineVillageNotFoundException => (404, "Village not found", exception.Message),
 _ =>(500, "Internal Server Error","An unexpected error occurred.")};
-
 if (statusCode >= 500)
 {
 _logger.LogError(
