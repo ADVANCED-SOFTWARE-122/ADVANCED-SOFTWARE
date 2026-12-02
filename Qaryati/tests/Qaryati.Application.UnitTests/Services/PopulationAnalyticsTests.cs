@@ -125,9 +125,9 @@ public sealed class PopulationAnalyticsTests
     }
 
     [Fact]
-    public void DecreasingPopulationProducesNegativeGrowth()
-    {
-        Assert.Equal(-20, new IntervalGrowthStrategy().Calculate(1000, 800, 1));
-        Assert.Equal(-20, new AnnualizedGrowthStrategy().Calculate(1000, 800, 1));
-    }
+public void DecreasingPopulationProducesNegativeGrowth()
+{
+    Assert.Equal(-20, new IntervalGrowthStrategy().Calculate(1000, 800, 1)!.Value, 6);
+    Assert.Equal(-20, new AnnualizedGrowthStrategy().Calculate(1000, 800, 1)!.Value, 6);
+}
 }
