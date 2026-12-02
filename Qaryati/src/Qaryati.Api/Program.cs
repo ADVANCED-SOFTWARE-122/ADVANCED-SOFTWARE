@@ -103,6 +103,7 @@ builder.Services.AddScoped<IGraphCycleStrategy, DirectedCycleStrategy>();
 builder.Services.AddScoped<IRouteOptimizationService,RouteOptimizationService>();
 builder.Services.AddScoped<IRouteOrderingStrategy,NearestNeighborRouteStrategy>();
 builder.Services.AddScoped<IRouteOrderingStrategy,TwoOptRouteStrategy>();
+builder.Services.AddScoped<IGovernorateAnalyticsService, GovernorateAnalyticsService>();
 builder.Services.AddScoped<IGeographicClusteringService, GeographicClusteringService>();
 builder.Services.AddScoped<IGeographicClusteringStrategy, DbscanClusteringStrategy>();
 builder.Services.AddScoped<IGeographicClusteringStrategy, KMeansClusteringStrategy>();
