@@ -84,6 +84,7 @@ public static class DependencyInjection
         services.AddScoped<IRouteCostProvider,StraightLineRouteCostProvider>();
         services.AddScoped<IRouteCostProvider,DrivingRouteCostProvider>();
         services.AddScoped<IClusterVillageRepository, ClusterVillageRepository>();
+        services.AddScoped<IGeoAnomalyRepository, GeoAnomalyRepository>();
         return services;
     }
 }
