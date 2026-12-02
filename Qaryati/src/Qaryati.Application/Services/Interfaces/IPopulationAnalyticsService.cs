@@ -1,3 +1,6 @@
+
+
+namespace Qaryati.Application.Services.Interfaces;
 using Qaryati.Contracts.DTO.Requests.PopulationAnalytics;
 using Qaryati.Contracts.DTO.Responses.PopulationAnalytics;
 
