@@ -84,6 +84,7 @@ public static class DependencyInjection
         services.AddScoped<IRouteVillageRepository,RouteVillageRepository>();
         services.AddScoped<IRouteCostProvider,StraightLineRouteCostProvider>();
         services.AddScoped<IRouteCostProvider,DrivingRouteCostProvider>();
+        services.AddScoped<IGovernorateAnalyticsRepository, GovernorateAnalyticsRepository>();
         services.AddScoped<IClusterVillageRepository, ClusterVillageRepository>();
         services.AddScoped<IGeoAnomalyRepository, GeoAnomalyRepository>();
         services.AddScoped<IPopulationAnalyticsRepository, PopulationAnalyticsRepository>();
@@ -91,6 +92,7 @@ public static class DependencyInjection
         services.AddScoped<IPopulationForecastRepository, PopulationForecastRepository>();
         services.AddScoped<IPopulationDensityRepository, PopulationDensityRepository>();
         services.AddScoped<IHistoryTimelineRepository, HistoryTimelineRepository>();
+        services.AddScoped<IHeritagePriorityRepository, HeritagePriorityRepository>();
         return services;
     }
 }
