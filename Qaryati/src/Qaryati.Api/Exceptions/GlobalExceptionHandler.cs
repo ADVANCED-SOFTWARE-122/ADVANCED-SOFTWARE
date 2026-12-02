@@ -33,6 +33,7 @@ var (statusCode, title, detail) = exception switch
 {
 ValidationException =>(400, "Validation failed","One or more validation errors occurred."),
 VillageNotFoundException =>(404, "Village not found", exception.Message),
+GovernorateNotFoundException => (404, "Governorate not found", exception.Message),
 HistoricalEventNotFoundException =>(404, "Historical event not found", exception.Message),
 GoogleRoutesTimeoutException =>(504, "Gateway Timeout","The route calculation service timed out."),
 GoogleRoutesUnavailableException =>(503, "Service Unavailable","The route calculation service is unavailable."),

@@ -84,11 +84,13 @@ public static class DependencyInjection
         services.AddScoped<IRouteVillageRepository,RouteVillageRepository>();
         services.AddScoped<IRouteCostProvider,StraightLineRouteCostProvider>();
         services.AddScoped<IRouteCostProvider,DrivingRouteCostProvider>();
+        services.AddScoped<IGovernorateAnalyticsRepository, GovernorateAnalyticsRepository>();
         services.AddScoped<IClusterVillageRepository, ClusterVillageRepository>();
         services.AddScoped<IGeoAnomalyRepository, GeoAnomalyRepository>();
         services.AddScoped<IPopulationAnalyticsRepository, PopulationAnalyticsRepository>();
         services.AddScoped<Application.PopulationAnalytics.IPopulationAnalyticsService, PopulationAnalyticsService>();
         services.AddScoped<IPopulationForecastRepository, PopulationForecastRepository>();
+        services.AddScoped<IHeritagePriorityRepository, HeritagePriorityRepository>();
         return services;
     }
 }
