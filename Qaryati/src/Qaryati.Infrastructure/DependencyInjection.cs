@@ -30,6 +30,7 @@ using Qaryati.Application.Recommendations;
 using Qaryati.Application.VillageGraph;
 using Qaryati.Application.Routes;
 using Qaryati.Infrastructure.Routes;
+using Qaryati.Application.Clustering;
 namespace Qaryati.Infrastructure;
 
 public static class DependencyInjection
@@ -82,6 +83,7 @@ public static class DependencyInjection
         services.AddScoped<IRouteVillageRepository,RouteVillageRepository>();
         services.AddScoped<IRouteCostProvider,StraightLineRouteCostProvider>();
         services.AddScoped<IRouteCostProvider,DrivingRouteCostProvider>();
+        services.AddScoped<IClusterVillageRepository, ClusterVillageRepository>();
         return services;
     }
 }
