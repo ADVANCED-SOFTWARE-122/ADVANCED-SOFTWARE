@@ -37,6 +37,8 @@ using Qaryati.Application.GeoAnomalies;
 using Qaryati.Application.GeoAnomalies.Strategies;
 using Qaryati.Application.PopulationAnalytics;
 using Qaryati.Application.PopulationAnalytics.Strategies;
+using Qaryati.Application.PopulationForecasting;
+using Qaryati.Application.PopulationForecasting.Strategies;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
@@ -104,6 +106,9 @@ builder.Services.AddScoped<IGeoAnomalyStrategy, StatisticalOutlierStrategy>();
 builder.Services.AddScoped<IPopulationGrowthStrategy, IntervalGrowthStrategy>();
 builder.Services.AddScoped<IPopulationGrowthStrategy, AnnualizedGrowthStrategy>();
 builder.Services.AddScoped<Qaryati.Application.PopulationAnalytics.IPopulationAnalyticsService, PopulationAnalyticsService>();
+builder.Services.AddScoped<IPopulationForecastService, PopulationForecastService>();
+builder.Services.AddScoped<IPopulationForecastStrategy, LinearRegressionForecastStrategy>();
+builder.Services.AddScoped<IPopulationForecastStrategy, ExponentialForecastStrategy>();
 var app = builder.Build();
 app.UseExceptionHandler();
 await IdentitySeeder.SeedAsync(app.Services);

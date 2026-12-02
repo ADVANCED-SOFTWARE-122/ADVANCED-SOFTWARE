@@ -88,6 +88,7 @@ public static class DependencyInjection
         services.AddScoped<IGeoAnomalyRepository, GeoAnomalyRepository>();
         services.AddScoped<IPopulationAnalyticsRepository, PopulationAnalyticsRepository>();
         services.AddScoped<Application.PopulationAnalytics.IPopulationAnalyticsService, PopulationAnalyticsService>();
+        services.AddScoped<IPopulationForecastRepository, PopulationForecastRepository>();
         return services;
     }
 }
