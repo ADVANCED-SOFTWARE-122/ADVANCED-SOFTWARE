@@ -86,6 +86,11 @@ public class BackgroundJobWorker : BackgroundService
         {
             _logger.LogWarning("Execution of job {JobId} was cancelled.", job.Id);
         }
+        catch (OperationCanceledException exception)
+        {
+            failure = new TransientJobException("Job execution was unexpectedly cancelled.", exception);
+            _logger.LogWarning("Job {JobId} was unexpectedly cancelled.", job.Id);
+        }
         catch (JobLeaseLostException)
         {
             _logger.LogWarning("The worker lost ownership of job {JobId}.", job.Id);

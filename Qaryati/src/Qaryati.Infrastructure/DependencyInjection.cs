@@ -32,6 +32,8 @@ using Qaryati.Application.Routes;
 using Qaryati.Infrastructure.Routes;
 using Qaryati.Application.Clustering;
 using Qaryati.Application.PopulationAnalytics;
+using Qaryati.Application.Jobs;
+using Qaryati.Infrastructure.Jobs;
 namespace Qaryati.Infrastructure;
 
 public static class DependencyInjection
@@ -93,6 +95,9 @@ public static class DependencyInjection
         services.AddScoped<IPopulationDensityRepository, PopulationDensityRepository>();
         services.AddScoped<IHistoryTimelineRepository, HistoryTimelineRepository>();
         services.AddScoped<IHeritagePriorityRepository, HeritagePriorityRepository>();
+        services.AddScoped<IBackgroundJobRepository, BackgroundJobRepository>();
+        services.AddScoped<IBackgroundJobExecutor, BackgroundJobExecutor>();
+        services.AddHostedService<BackgroundJobWorker>();
         return services;
     }
 }
