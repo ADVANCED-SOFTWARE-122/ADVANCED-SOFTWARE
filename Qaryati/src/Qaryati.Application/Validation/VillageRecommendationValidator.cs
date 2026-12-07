@@ -14,8 +14,8 @@ public sealed class VillageRecommendationValidator : AbstractValidator<VillageRe
         RuleFor(x => x.PopulationWeight).Must(ValidWeight);
         RuleFor(x => x.AgricultureWeight).Must(ValidWeight);
         RuleFor(x => x.HeritageWeight).Must(ValidWeight);
-        RuleFor(x => x).Must(x =>x.GeographicWeight + x.PopulationWeight + x.AgricultureWeight + x.HeritageWeight > 0).WithMessage("At least one weight must be positive.");
+        RuleFor(x => x).Must(x => x.GeographicWeight + x.PopulationWeight + x.AgricultureWeight + x.HeritageWeight > 0).WithMessage("At least one weight must be positive.");
     }
 
-    private static bool ValidWeight(double weight) =>double.IsFinite(weight) && weight >= 0 && weight <= 1;
+    private static bool ValidWeight(double weight) => double.IsFinite(weight) && weight >= 0 && weight <= 1;
 }

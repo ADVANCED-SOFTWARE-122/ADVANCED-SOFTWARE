@@ -23,7 +23,7 @@ public sealed class WeakComponentsStrategy : IGraphComponentStrategy
                 component.Add(id);
                 foreach (var next in graph.Outgoing[id].Concat(graph.Incoming[id]).Distinct().Order())
                 {
-                    if (visited.Add(next))queue.Enqueue(next);
+                    if (visited.Add(next)) queue.Enqueue(next);
                 }
             }
 

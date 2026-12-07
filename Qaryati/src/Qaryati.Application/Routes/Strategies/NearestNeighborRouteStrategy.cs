@@ -4,7 +4,7 @@ namespace Qaryati.Application.Routes.Strategies;
 public sealed class NearestNeighborRouteStrategy : IRouteOrderingStrategy
 {
     public string Key => "nearest-neighbor";
-    public int[] Optimize(RouteCostMatrix matrix,int startIndex,bool returnToStart,CancellationToken ct)
+    public int[] Optimize(RouteCostMatrix matrix, int startIndex, bool returnToStart, CancellationToken ct)
     {
         var remaining = Enumerable.Range(0, matrix.Count).Where(x => x != startIndex).ToHashSet();
         var route = new List<int> { startIndex };

@@ -27,6 +27,6 @@ public sealed class VillageGraph
 
     public void RequireVillage(int id)
     {
-        if (!Names.ContainsKey(id))throw new GraphVillageNotFoundException(id);
+        if (!Names.ContainsKey(id)) throw new GraphVillageNotFoundException(id);
     }
 }

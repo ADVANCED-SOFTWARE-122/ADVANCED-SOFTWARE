@@ -73,7 +73,7 @@ public static class DependencyInjection
         services.AddScoped<IVillageLocationRouteService, VillageLocationRouteService>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IIdentityService, IdentityService>();
-        services.AddScoped<IHistoricalEventRepository,HistoricalEventRepository>();
+        services.AddScoped<IHistoricalEventRepository, HistoricalEventRepository>();
         services.AddScoped<IHeritageSiteRepository, HeritageSiteRepository>();
         services.AddScoped<IPublicFacilityRepository, PublicFacilityRepository>();
         services.AddScoped<IEconomicActivityRepository, EconomicActivityRepository>();
@@ -83,9 +83,9 @@ public static class DependencyInjection
         services.AddScoped<IVillageRecommendationService, VillageRecommendationService>();
         services.AddScoped<IVillageRecommendationRepository, VillageRecommendationRepository>();
         services.AddScoped<IVillageGraphRepository, VillageGraphRepository>();
-        services.AddScoped<IRouteVillageRepository,RouteVillageRepository>();
-        services.AddScoped<IRouteCostProvider,StraightLineRouteCostProvider>();
-        services.AddScoped<IRouteCostProvider,DrivingRouteCostProvider>();
+        services.AddScoped<IRouteVillageRepository, RouteVillageRepository>();
+        services.AddScoped<IRouteCostProvider, StraightLineRouteCostProvider>();
+        services.AddScoped<IRouteCostProvider, DrivingRouteCostProvider>();
         services.AddScoped<IGovernorateAnalyticsRepository, GovernorateAnalyticsRepository>();
         services.AddScoped<IClusterVillageRepository, ClusterVillageRepository>();
         services.AddScoped<IGeoAnomalyRepository, GeoAnomalyRepository>();

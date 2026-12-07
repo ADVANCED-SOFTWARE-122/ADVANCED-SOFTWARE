@@ -6,4 +6,4 @@ public sealed record VillageDensityResponse(int VillageId, string VillageName, s
 
 public sealed record DensityComparisonItem(int Rank, VillageDensityResponse Village);
 
-public sealed record DensityComparisonResponse(string Strategy, int? RequestedYear, string AreaUnit,int ComparedVillages, int RankedVillages, double? AverageDensityPerKm2,double? MedianDensityPerKm2, IReadOnlyList<DensityComparisonItem> Villages);
+public sealed record DensityComparisonResponse(string Strategy, int? RequestedYear, string AreaUnit, int ComparedVillages, int RankedVillages, double? AverageDensityPerKm2, double? MedianDensityPerKm2, IReadOnlyList<DensityComparisonItem> Villages);

@@ -27,9 +27,9 @@ public sealed class BfsShortestPathStrategy : IGraphPathStrategy
         var ids = new List<int>();
 
         for (int? id = targetId; id.HasValue; id = parents[id.Value])
-       ids.Add(id.Value);
+            ids.Add(id.Value);
         ids.Reverse();
 
-        return new GraphPathResponse( sourceId,targetId,true,ids.Count - 1,ids.Select((id, depth) =>new GraphNodeResponse(id, graph.Names[id], depth)).ToArray());
+        return new GraphPathResponse(sourceId, targetId, true, ids.Count - 1, ids.Select((id, depth) => new GraphNodeResponse(id, graph.Names[id], depth)).ToArray());
     }
 }

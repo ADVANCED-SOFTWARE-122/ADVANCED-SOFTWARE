@@ -22,7 +22,7 @@ public sealed class BfsTraversalStrategy : IGraphTraversalStrategy
             nodes.Add(new GraphNodeResponse(id, graph.Names[id], depth));
             if (depth == maxDepth) continue;
             foreach (var next in graph.Outgoing[id])
-            if (visited.Add(next))queue.Enqueue((next, depth + 1));
+                if (visited.Add(next)) queue.Enqueue((next, depth + 1));
         }
 
         return new GraphTraversalResponse(startId, Key, maxDepth, nodes);

@@ -7,6 +7,6 @@ namespace Qaryati.Application.HistoryTimeline;
 public interface ITimelineGroupingStrategy
 {
     string Key { get; }
-    IReadOnlyList<TimelineGroup> Group(IReadOnlyList<TimelineEvent> datedEvents,VillageTimelineRequest request, CancellationToken ct);
+    IReadOnlyList<TimelineGroup> Group(IReadOnlyList<TimelineEvent> datedEvents, VillageTimelineRequest request, CancellationToken ct);
 }
 

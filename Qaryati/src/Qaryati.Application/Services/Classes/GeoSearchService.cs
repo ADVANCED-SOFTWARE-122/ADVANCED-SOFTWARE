@@ -11,7 +11,7 @@ public sealed class GeoSearchService(IGeoSearchRepository repository, IValidator
     {
         await validator.ValidateAndThrowAsync(request, cancellationToken);
         var box = GeoDistance.BoundingBox(request.Latitude, request.Longitude, request.RadiusKm);
-        var candidates = await repository.FindCandidatesAsync(box.MinLat,box.MaxLat,box.MinLon,box.MaxLon,box.CrossesDateline,box.AllLongitudes,request.MinElevation,request.MaxElevation,request.Governorate?.Trim(),cancellationToken);
+        var candidates = await repository.FindCandidatesAsync(box.MinLat, box.MaxLat, box.MinLon, box.MaxLon, box.CrossesDateline, box.AllLongitudes, request.MinElevation, request.MaxElevation, request.Governorate?.Trim(), cancellationToken);
 
         var closest = candidates
             .Select(x => new

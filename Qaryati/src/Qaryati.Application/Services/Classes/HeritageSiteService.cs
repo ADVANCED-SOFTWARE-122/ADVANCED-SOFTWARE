@@ -15,9 +15,9 @@ public class HeritageSiteService : IHeritageSiteService
     private readonly IVillageRepository _villageRepository;
     private readonly HeritageSiteMapper _mapper;
 
-    private readonly IValidator<CreateHeritageSiteRequest>_createValidator;
+    private readonly IValidator<CreateHeritageSiteRequest> _createValidator;
 
-    private readonly IValidator<UpdateHeritageSiteRequest>_updateValidator;
+    private readonly IValidator<UpdateHeritageSiteRequest> _updateValidator;
 
     public HeritageSiteService(
         IHeritageSiteRepository repository,
@@ -40,14 +40,14 @@ public class HeritageSiteService : IHeritageSiteService
         return sites.Select(_mapper.ToResponse).ToList();
     }
 
-    public async Task<HeritageSiteResponse> GetByIdAsync(int villageId,int id)
+    public async Task<HeritageSiteResponse> GetByIdAsync(int villageId, int id)
     {
         var site = await _repository.GetByIdAsync(villageId, id);
-        if (site is null)throw new HeritageSiteNotFoundException(villageId, id);
+        if (site is null) throw new HeritageSiteNotFoundException(villageId, id);
         return _mapper.ToResponse(site);
     }
 
-    public async Task<HeritageSiteResponse> CreateAsync(int villageId,CreateHeritageSiteRequest request)
+    public async Task<HeritageSiteResponse> CreateAsync(int villageId, CreateHeritageSiteRequest request)
     {
         await EnsureVillageExistsAsync(villageId);
         await _createValidator.ValidateAndThrowAsync(request);
@@ -57,10 +57,10 @@ public class HeritageSiteService : IHeritageSiteService
         return await GetByIdAsync(villageId, site.Id);
     }
 
-    public async Task<HeritageSiteResponse> UpdateAsync(int villageId,int id,UpdateHeritageSiteRequest request)
+    public async Task<HeritageSiteResponse> UpdateAsync(int villageId, int id, UpdateHeritageSiteRequest request)
     {
         var site = await _repository.GetByIdAsync(villageId, id);
-        if (site is null)throw new HeritageSiteNotFoundException(villageId, id);
+        if (site is null) throw new HeritageSiteNotFoundException(villageId, id);
         await _updateValidator.ValidateAndThrowAsync(request);
         _mapper.UpdateEntity(site, request);
         await _repository.SaveChangesAsync();
@@ -70,7 +70,7 @@ public class HeritageSiteService : IHeritageSiteService
     public async Task DeleteAsync(int villageId, int id)
     {
         var site = await _repository.GetByIdAsync(villageId, id);
-        if (site is null)throw new HeritageSiteNotFoundException(villageId, id);
+        if (site is null) throw new HeritageSiteNotFoundException(villageId, id);
         await _repository.DeleteAsync(site);
         await _repository.SaveChangesAsync();
     }
@@ -78,6 +78,6 @@ public class HeritageSiteService : IHeritageSiteService
     private async Task EnsureVillageExistsAsync(int villageId)
     {
         var village = await _villageRepository.GetByIdAsync(villageId);
-        if (village is null)throw new VillageNotFoundException(villageId);
+        if (village is null) throw new VillageNotFoundException(villageId);
     }
 }

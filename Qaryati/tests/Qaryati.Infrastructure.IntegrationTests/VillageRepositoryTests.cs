@@ -131,7 +131,9 @@ public class VillageRepositoryTests
         var village = NewVillage("repo-cascade", "Cascade Village");
         village.AlternativeNames.Add(new VillageName
         {
-            Name = "Old Name", Language = "ar", Type = Qaryati.Domain.Enums.VillageNameType.Historical
+            Name = "Old Name",
+            Language = "ar",
+            Type = Qaryati.Domain.Enums.VillageNameType.Historical
         });
         var data = new List<Village> { village };
         var repository = CreateRepository(data);

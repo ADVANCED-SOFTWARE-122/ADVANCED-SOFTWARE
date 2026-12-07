@@ -24,7 +24,7 @@ public sealed class DfsTraversalStrategy : IGraphTraversalStrategy
 
             for (var i = neighbors.Length - 1; i >= 0; i--)
                 if (!visited.Contains(neighbors[i]))
-                stack.Push((neighbors[i], depth + 1));
+                    stack.Push((neighbors[i], depth + 1));
         }
 
         return new GraphTraversalResponse(startId, Key, maxDepth, nodes);

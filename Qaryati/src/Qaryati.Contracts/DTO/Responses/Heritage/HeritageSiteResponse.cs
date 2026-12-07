@@ -1,5 +1,6 @@
 
 namespace Qaryati.Contracts.DTO.Responses.Heritage;
+
 public class HeritageSiteResponse
 {
     public int Id { get; set; }

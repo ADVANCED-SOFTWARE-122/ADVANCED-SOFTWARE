@@ -13,7 +13,7 @@ public sealed class VillageGeoSearchController(IGeoSearchService service) : Cont
     [HttpGet]
     [ProducesResponseType(typeof(GeoSearchResultResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<GeoSearchResultResponse>> Search([FromQuery] GeoSearchVillagesRequest request,CancellationToken cancellationToken)
+    public async Task<ActionResult<GeoSearchResultResponse>> Search([FromQuery] GeoSearchVillagesRequest request, CancellationToken cancellationToken)
     {
         return Ok(await service.SearchAsync(request, cancellationToken));
     }
