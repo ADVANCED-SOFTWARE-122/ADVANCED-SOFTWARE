@@ -1,4 +1,6 @@
+
 using System.Text.Json;
+using Qaryati.Application.Jobs;
 using Qaryati.Contracts.Enums.Imports;
 using Qaryati.Contracts.DTO.Requests.Imports;
 using Qaryati.Contracts.DTO.Responses.Imports;
@@ -7,7 +9,7 @@ using Qaryati.Domain.Population;
 
 namespace Qaryati.Application.Imports;
 
-public class ImportService : IImportService
+public class ImportService : IImportService, IBackgroundImportService
 {
     private const int BatchSize = 500;
     private const int MaxRecords = 10000;
@@ -15,19 +17,10 @@ public class ImportService : IImportService
     private readonly IEnumerable<IImportParser> _parsers;
     private readonly IImportLookupRepository _lookupRepository;
     private readonly IImportBatchRepository _batchRepository;
+    private readonly ImportValidationPipeline<VillageImportRequest> _villagePipeline;
+    private readonly ImportValidationPipeline<PopulationImportRequest> _populationPipeline;
 
-    private readonly ImportValidationPipeline<VillageImportRequest>
-        _villagePipeline;
-
-    private readonly ImportValidationPipeline<PopulationImportRequest>
-        _populationPipeline;
-
-    public ImportService(
-        IEnumerable<IImportParser> parsers,
-        IImportLookupRepository lookupRepository,
-        IImportBatchRepository batchRepository,
-        ImportValidationPipeline<VillageImportRequest> villagePipeline,
-        ImportValidationPipeline<PopulationImportRequest> populationPipeline)
+    public ImportService(IEnumerable<IImportParser> parsers, IImportLookupRepository lookupRepository, IImportBatchRepository batchRepository, ImportValidationPipeline<VillageImportRequest> villagePipeline, ImportValidationPipeline<PopulationImportRequest> populationPipeline)
     {
         _parsers = parsers;
         _lookupRepository = lookupRepository;
@@ -36,158 +29,106 @@ public class ImportService : IImportService
         _populationPipeline = populationPipeline;
     }
 
-    public async Task<ImportResultResponse> ImportAsync(
-        Stream stream,
-        ImportType type,
-        ImportFormat format,
-        CancellationToken cancellationToken = default)
+    public Task<ImportResultResponse> ImportAsync(Stream stream, ImportType type, ImportFormat format, CancellationToken cancellationToken = default)
     {
-        var parser = _parsers.FirstOrDefault(
-            x => x.Format == format)
-            ?? throw new ArgumentException("Unsupported import format.");
+        return ImportCoreAsync(stream, type, format, false, null, cancellationToken);
+    }
 
+    public Task<ImportResultResponse> ImportInBackgroundAsync(Stream stream, ImportType type, ImportFormat format, IJobProgressReporter progressReporter, CancellationToken cancellationToken = default)
+    {
+        return ImportCoreAsync(stream, type, format, true, progressReporter, cancellationToken);
+    }
+
+    private async Task<ImportResultResponse> ImportCoreAsync(Stream stream, ImportType type, ImportFormat format, bool failOnDatabaseError, IJobProgressReporter? progressReporter, CancellationToken cancellationToken)
+    {
+        var parser = _parsers.FirstOrDefault(x => x.Format == format) ?? throw new ArgumentException("Unsupported import format.");
         var result = new ImportResultResponse();
         var detector = new ImportDuplicateDetector();
 
         switch (type)
         {
             case ImportType.Villages:
-
-                await ProcessAsync(
-                    parser.ParseAsync<VillageImportRequest>(
-                        stream, cancellationToken),
-                    _villagePipeline,
-                    (batch, ct) => ProcessVillageBatchAsync(
-                        batch, detector, result, ct),
-                    result,
-                    cancellationToken);
-
+                await ProcessAsync(parser.ParseAsync<VillageImportRequest>(stream, cancellationToken), _villagePipeline, (batch, ct) => ProcessVillageBatchAsync(batch, detector, result, failOnDatabaseError, ct), result, progressReporter, cancellationToken);
                 break;
 
             case ImportType.PopulationRecords:
-
-                await ProcessAsync(
-                    parser.ParseAsync<PopulationImportRequest>(
-                        stream, cancellationToken),
-                    _populationPipeline,
-                    (batch, ct) => ProcessPopulationBatchAsync(
-                        batch, detector, result, ct),
-                    result,
-                    cancellationToken);
-
+                await ProcessAsync(parser.ParseAsync<PopulationImportRequest>(stream, cancellationToken), _populationPipeline, (batch, ct) => ProcessPopulationBatchAsync(batch, detector, result, failOnDatabaseError, ct), result, progressReporter, cancellationToken);
                 break;
 
             default:
-                throw new ArgumentException(
-                    "Unsupported import type.");
+                throw new ArgumentException("Unsupported import type.");
         }
 
         if (result.Status == "Stopped")
             return result;
 
-        result.Status =
-            result.TotalRecords == 0 ||
-            result.ImportedRecords == 0
-                ? "Failed"
-                : result.ImportedRecords == result.TotalRecords
-                    ? "Completed"
-                    : "PartiallyCompleted";
+        result.Status = result.TotalRecords == 0 || result.ImportedRecords == 0 ? "Failed" : result.ImportedRecords == result.TotalRecords ? "Completed" : "PartiallyCompleted";
 
         return result;
     }
 
-    private async Task ProcessAsync<T>(
-        IAsyncEnumerable<ImportRow<T>> rows,
-        ImportValidationPipeline<T> pipeline,
-        Func<List<ImportRow<T>>, CancellationToken, Task> processBatch,
-        ImportResultResponse result,
-        CancellationToken cancellationToken)
-        where T : class
+    private async Task ProcessAsync<T>(IAsyncEnumerable<ImportRow<T>> rows, ImportValidationPipeline<T> pipeline, Func<List<ImportRow<T>>, CancellationToken, Task> processBatch, ImportResultResponse result, IJobProgressReporter? progressReporter, CancellationToken cancellationToken) where T : class
     {
         var batch = new List<ImportRow<T>>(BatchSize);
 
         try
         {
-            await foreach (var row in
-                rows.WithCancellation(cancellationToken))
+            await foreach (var row in rows.WithCancellation(cancellationToken))
             {
                 if (result.TotalRecords >= MaxRecords)
                 {
-                    AddError(
-                        result,
-                        row.RowNumber,
-                        "File",
-                        "Maximum 10000 records allowed.");
-
+                    AddError(result, row.RowNumber, "File", "Maximum 10000 records allowed.");
                     result.Status = "Stopped";
                     break;
                 }
 
                 result.TotalRecords++;
-
-                var errors = await pipeline.ValidateAsync(
-                    row, cancellationToken);
+                var errors = await pipeline.ValidateAsync(row, cancellationToken);
 
                 if (errors.Count > 0)
                 {
                     result.InvalidRecords++;
                     result.Errors.AddRange(errors);
-                    continue;
+                }
+                else
+                {
+                    batch.Add(row);
+
+                    if (batch.Count >= BatchSize)
+                    {
+                        await processBatch(batch, cancellationToken);
+                        batch.Clear();
+                    }
                 }
 
-                batch.Add(row);
-
-                if (batch.Count >= BatchSize)
+                if (progressReporter is not null && result.TotalRecords % BatchSize == 0)
                 {
-                    await processBatch(
-                        batch, cancellationToken);
-
-                    batch.Clear();
+                    var progress = 10 + (result.TotalRecords * 80 / MaxRecords);
+                    await progressReporter.ReportAsync(progress, cancellationToken);
                 }
             }
         }
         catch (JsonException)
         {
             result.Status = "Stopped";
-
-            AddError(
-                result,
-                result.TotalRecords + 1,
-                "File",
-                "Malformed JSON file.");
+            AddError(result, result.TotalRecords + 1, "File", "Malformed JSON file.");
         }
         catch (ImportParsingException)
         {
             result.Status = "Stopped";
-
-            AddError(
-                result,
-                result.TotalRecords + 1,
-                "File",
-                "Malformed import file.");
+            AddError(result, result.TotalRecords + 1, "File", "Malformed import file.");
         }
 
         if (batch.Count > 0)
-        {
+
             await processBatch(batch, cancellationToken);
-        }
     }
 
-    private async Task ProcessVillageBatchAsync(
-        List<ImportRow<VillageImportRequest>> batch,
-        ImportDuplicateDetector detector,
-        ImportResultResponse result,
-        CancellationToken cancellationToken)
+
+    private async Task ProcessVillageBatchAsync(List<ImportRow<VillageImportRequest>> batch, ImportDuplicateDetector detector, ImportResultResponse result, bool failOnDatabaseError, CancellationToken cancellationToken)
     {
-        var slugs = batch
-            .Select(x => x.Data!.Slug!)
-            .Distinct()
-            .ToArray();
-
-        var existingVillages =
-            await _lookupRepository.GetExistingVillagesAsync(
-                slugs, cancellationToken);
-
+        var slugs = batch.Select(x => x.Data!.Slug!).Distinct().ToArray();
+        var existingVillages = await _lookupRepository.GetExistingVillagesAsync(slugs, cancellationToken);
         var villages = new List<Village>();
         var acceptedRows = new List<int>();
 
@@ -195,17 +136,10 @@ public class ImportService : IImportService
         {
             var data = row.Data!;
 
-            if (existingVillages.ContainsKey(data.Slug!) ||
-                detector.IsVillageDuplicate(data.Slug!))
+            if (existingVillages.ContainsKey(data.Slug!) || detector.IsVillageDuplicate(data.Slug!))
             {
                 result.DuplicateRecords++;
-
-                AddError(
-                    result,
-                    row.RowNumber,
-                    "Slug",
-                    "Village already exists or is duplicated.");
-
+                AddError(result, row.RowNumber, "Slug", "Village already exists or is duplicated.");
                 continue;
             }
 
@@ -224,55 +158,18 @@ public class ImportService : IImportService
             acceptedRows.Add(row.RowNumber);
         }
 
-        await SaveBatchAsync(
-            villages,
-            acceptedRows,
-            _batchRepository.InsertVillagesAsync,
-            result,
-            cancellationToken);
+        await SaveBatchAsync(villages, acceptedRows, _batchRepository.InsertVillagesAsync, result, failOnDatabaseError, cancellationToken);
     }
 
-    private async Task ProcessPopulationBatchAsync(
-        List<ImportRow<PopulationImportRequest>> batch,
-        ImportDuplicateDetector detector,
-        ImportResultResponse result,
-        CancellationToken cancellationToken)
+    private async Task ProcessPopulationBatchAsync(List<ImportRow<PopulationImportRequest>> batch, ImportDuplicateDetector detector, ImportResultResponse result, bool failOnDatabaseError, CancellationToken cancellationToken)
     {
-        var slugs = batch
-            .Select(x => x.Data!.VillageSlug!)
-            .Distinct()
-            .ToArray();
-
-        var villages =
-            await _lookupRepository.GetExistingVillagesAsync(
-                slugs, cancellationToken);
-
-        var villageIds = villages.Values
-            .Distinct()
-            .ToArray();
-
-        var years = batch
-            .Select(x => x.Data!.ReferenceYear!.Value)
-            .Distinct()
-            .ToArray();
-
-        var sourceIds = batch
-            .Where(x => x.Data!.SourceId.HasValue)
-            .Select(x => x.Data!.SourceId!.Value)
-            .Distinct()
-            .ToArray();
-
-        var existingRecords =
-            await _lookupRepository
-                .GetExistingPopulationRecordsAsync(
-                    villageIds,
-                    years,
-                    cancellationToken);
-
-        var existingSources =
-            await _lookupRepository.GetExistingSourceIdsAsync(
-                sourceIds, cancellationToken);
-
+        var slugs = batch.Select(x => x.Data!.VillageSlug!).Distinct().ToArray();
+        var villages = await _lookupRepository.GetExistingVillagesAsync(slugs, cancellationToken);
+        var villageIds = villages.Values.Distinct().ToArray();
+        var years = batch.Select(x => x.Data!.ReferenceYear!.Value).Distinct().ToArray();
+        var sourceIds = batch.Where(x => x.Data!.SourceId.HasValue).Select(x => x.Data!.SourceId!.Value).Distinct().ToArray();
+        var existingRecords = await _lookupRepository.GetExistingPopulationRecordsAsync(villageIds, years, cancellationToken);
+        var existingSources = await _lookupRepository.GetExistingSourceIdsAsync(sourceIds, cancellationToken);
         var records = new List<PopulationRecord>();
         var acceptedRows = new List<int>();
 
@@ -280,47 +177,26 @@ public class ImportService : IImportService
         {
             var data = row.Data!;
 
-            if (!villages.TryGetValue(
-                data.VillageSlug!, out var villageId))
+            if (!villages.TryGetValue(data.VillageSlug!, out var villageId))
             {
                 result.InvalidRecords++;
-
-                AddError(
-                    result,
-                    row.RowNumber,
-                    "VillageSlug",
-                    "Village does not exist.");
-
+                AddError(result, row.RowNumber, "VillageSlug", "Village does not exist.");
                 continue;
             }
 
-            if (data.SourceId.HasValue &&
-                !existingSources.Contains(data.SourceId.Value))
+            if (data.SourceId.HasValue && !existingSources.Contains(data.SourceId.Value))
             {
                 result.InvalidRecords++;
-
-                AddError(
-                    result,
-                    row.RowNumber,
-                    "SourceId",
-                    "Information source does not exist.");
-
+                AddError(result, row.RowNumber, "SourceId", "Information source does not exist.");
                 continue;
             }
 
             var year = data.ReferenceYear!.Value;
 
-            if (existingRecords.Contains((villageId, year)) ||
-                detector.IsPopulationDuplicate(villageId, year))
+            if (existingRecords.Contains((villageId, year)) || detector.IsPopulationDuplicate(villageId, year))
             {
                 result.DuplicateRecords++;
-
-                AddError(
-                    result,
-                    row.RowNumber,
-                    "ReferenceYear",
-                    "Population record already exists or is duplicated.");
-
+                AddError(result, row.RowNumber, "ReferenceYear", "Population record already exists or is duplicated.");
                 continue;
             }
 
@@ -336,20 +212,10 @@ public class ImportService : IImportService
             acceptedRows.Add(row.RowNumber);
         }
 
-        await SaveBatchAsync(
-            records,
-            acceptedRows,
-            _batchRepository.InsertPopulationRecordsAsync,
-            result,
-            cancellationToken);
+        await SaveBatchAsync(records, acceptedRows, _batchRepository.InsertPopulationRecordsAsync, result, failOnDatabaseError, cancellationToken);
     }
 
-    private static async Task SaveBatchAsync<T>(
-        List<T> records,
-        List<int> rowNumbers,
-        Func<IReadOnlyCollection<T>, CancellationToken, Task> save,
-        ImportResultResponse result,
-        CancellationToken cancellationToken)
+    private static async Task SaveBatchAsync<T>(List<T> records, List<int> rowNumbers, Func<IReadOnlyCollection<T>, CancellationToken, Task> save, ImportResultResponse result, bool failOnDatabaseError, CancellationToken cancellationToken)
     {
         if (records.Count == 0)
             return;
@@ -364,27 +230,18 @@ public class ImportService : IImportService
         {
             throw;
         }
-        catch (Exception) when
-            (!cancellationToken.IsCancellationRequested)
+        catch (Exception) when (!failOnDatabaseError && !cancellationToken.IsCancellationRequested)
         {
             result.FailedRecords += records.Count;
 
             foreach (var rowNumber in rowNumbers)
             {
-                AddError(
-                    result,
-                    rowNumber,
-                    "Database",
-                    "Failed to save record batch.");
+                AddError(result, rowNumber, "Database", "Failed to save record batch.");
             }
         }
     }
 
-    private static void AddError(
-        ImportResultResponse result,
-        int row,
-        string field,
-        string message)
+    private static void AddError(ImportResultResponse result, int row, string field, string message)
     {
         result.Errors.Add(new ImportErrorResponse
         {

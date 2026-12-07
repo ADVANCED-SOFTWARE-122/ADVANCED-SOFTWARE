@@ -47,6 +47,7 @@ using Qaryati.Application.PopulationDensity.Strategies;
 using Qaryati.Application.HistoryTimeline;
 using Qaryati.Application.HistoryTimeline.Strategies;
 using Qaryati.Application.HeritagePreservation;
+using Qaryati.Application.Jobs;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
@@ -99,7 +100,9 @@ builder.Services.AddScoped<IValidator<VillageImportRequest>, VillageImportValida
 builder.Services.AddScoped<IValidator<PopulationImportRequest>, PopulationImportValidator>();
 builder.Services.AddScoped<ImportValidationPipeline<VillageImportRequest>>();
 builder.Services.AddScoped<ImportValidationPipeline<PopulationImportRequest>>();
-builder.Services.AddScoped<IImportService, ImportService>();
+builder.Services.AddScoped<ImportService>();
+builder.Services.AddScoped<IImportService>(sp => sp.GetRequiredService<ImportService>());
+builder.Services.AddScoped<IBackgroundImportService>(sp => sp.GetRequiredService<ImportService>());
 builder.Services.AddScoped<IGeoSearchService, GeoSearchService>();
 builder.Services.AddScoped<IVillageRecommendationService, VillageRecommendationService>();
 builder.Services.AddScoped<IVillageGraphService, VillageGraphService>();
@@ -136,6 +139,11 @@ builder.Services.AddScoped<ITimelineGroupingStrategy, GapTimelineStrategy>();
 builder.Services.AddScoped<HeritagePriorityScoringEngine>();
 builder.Services.AddScoped<HeritagePrioritySensitivityAnalyzer>();
 builder.Services.AddScoped<IHeritagePriorityService, HeritagePriorityService>();
+builder.Services.AddScoped<IBackgroundJobService, BackgroundJobService>();
+builder.Services.AddSingleton<IJobRetryPolicy, JobRetryPolicy>();
+builder.Services.AddScoped<JobFailureHandler>();
+builder.Services.AddScoped<IBackgroundJobHandler, BulkImportJobHandler>();
+builder.Services.AddScoped<IBackgroundJobHandler, GovernorateAnalyticsJobHandler>();
 
 var app = builder.Build();
 app.UseExceptionHandler();

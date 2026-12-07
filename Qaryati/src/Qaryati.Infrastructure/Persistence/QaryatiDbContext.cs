@@ -11,6 +11,7 @@ using Qaryati.Domain.Population;
 using Qaryati.Domain.Sources;
 using Qaryati.Domain.Villages;
 using Qaryati.Infrastructure.Identity;
+using Qaryati.Domain.Jobs;
 
 namespace Qaryati.Infrastructure.Persistence;
 
@@ -35,9 +36,20 @@ public class QaryatiDbContext
     public DbSet<InformationSource> InformationSources => Set<InformationSource>();
     public DbSet<AuditRecord> AuditRecords => Set<AuditRecord>();
     public DbSet<VillageImage> VillageImages => Set<VillageImage>();
+    public DbSet<BackgroundJob> BackgroundJobs => Set<BackgroundJob>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<BackgroundJob>().HasIndex(x => new { x.OwnerId, x.IdempotencyKey }).IsUnique();
+        modelBuilder.Entity<BackgroundJob>().HasIndex(x => new { x.Status, x.NextAttemptAtUtc });
+        modelBuilder.Entity<BackgroundJob>().HasIndex(x => new { x.Status, x.LeaseExpiresAtUtc });
+
+        modelBuilder.Entity<BackgroundJob>().ToTable("BackgroundJobs", table =>
+        {
+            table.HasCheckConstraint("CK_BackgroundJobs_Progress", "\"Progress\" BETWEEN 0 AND 100");
+            table.HasCheckConstraint("CK_BackgroundJobs_Attempts", "\"AttemptCount\" >= 0 AND \"MaxAttempts\" > 0 AND \"AttemptCount\" <= \"MaxAttempts\"");
+        });
     }
 }
