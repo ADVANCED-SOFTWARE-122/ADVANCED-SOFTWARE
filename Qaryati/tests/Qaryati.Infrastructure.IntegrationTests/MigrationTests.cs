@@ -19,23 +19,26 @@ public class MigrationTests
                 (Migration)Activator.CreateInstance(migration.Type)!))
             .ToArray();
 
+
     [Fact]
     public void Migrations_AreDefined_InOrder()
     {
         var expected = new[]
         {
-            "20261026073818_InitialCreate",
-            "20261026074633_AddUniqueVillageSlug",
-            "20261027143605_AddIdentity",
-            "20261028121141_FixVillageNameSource",
-            "20261028185704_AddVillageImages",
-            "20261113161049_AddHistoricalEventSource",
-            "20261125072930_ConfigureVillageRelationships",
-            "20261202065704_AddGovernorateAnalyticsViews"
-        };
+        "20261026073818_InitialCreate",
+        "20261026074633_AddUniqueVillageSlug",
+        "20261027143605_AddIdentity",
+        "20261028121141_FixVillageNameSource",
+        "20261028185704_AddVillageImages",
+        "20261113161049_AddHistoricalEventSource",
+        "20261125072930_ConfigureVillageRelationships",
+        "20261202065704_AddGovernorateAnalyticsViews",
+        "20261204105727_AddBackgroundJobs"
+    };
 
         Assert.Equal(expected, Migrations().Select(migration => migration.Id));
     }
+
 
     [Theory]
     [InlineData("Villages")]
