@@ -1,0 +1,22 @@
+
+# .NET build output
+bin/
+obj/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+secrets.json
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# Test output
+TestResults/
+coverage/
+.DS_Store
