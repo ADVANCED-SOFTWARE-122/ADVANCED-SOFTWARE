@@ -4,7 +4,7 @@ using Qaryati.Contracts.DTO.Responses.VillageGraph;
 
 namespace Qaryati.Application.VillageGraph;
 
-public sealed class VillageGraphService(IVillageGraphRepository repository,IEnumerable<IGraphTraversalStrategy> traversals, IEnumerable<IGraphComponentStrategy> components,IGraphPathStrategy pathStrategy,IGraphCycleStrategy cycleStrategy) : IVillageGraphService
+public sealed class VillageGraphService(IVillageGraphRepository repository, IEnumerable<IGraphTraversalStrategy> traversals, IEnumerable<IGraphComponentStrategy> components, IGraphPathStrategy pathStrategy, IGraphCycleStrategy cycleStrategy) : IVillageGraphService
 {
     private readonly Dictionary<string, IGraphTraversalStrategy> _traversals =
         traversals.ToDictionary(x => x.Key, StringComparer.OrdinalIgnoreCase);

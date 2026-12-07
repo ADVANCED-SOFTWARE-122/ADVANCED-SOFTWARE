@@ -19,9 +19,9 @@ public class HeritageSiteRepository : IHeritageSiteRepository
         return await _context.HeritageSites.AsNoTracking().Where(site => site.VillageId == villageId).OrderBy(site => site.Name).ThenBy(site => site.Id).ToListAsync();
     }
 
-    public async Task<HeritageSite?> GetByIdAsync(int villageId,int id)
+    public async Task<HeritageSite?> GetByIdAsync(int villageId, int id)
     {
-        return await _context.HeritageSites.FirstOrDefaultAsync(site =>site.VillageId == villageId &&site.Id == id);
+        return await _context.HeritageSites.FirstOrDefaultAsync(site => site.VillageId == villageId && site.Id == id);
     }
 
     public async Task AddAsync(HeritageSite site)

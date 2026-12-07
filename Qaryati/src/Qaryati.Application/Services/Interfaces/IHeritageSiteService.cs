@@ -8,7 +8,7 @@ public interface IHeritageSiteService
 {
     Task<List<HeritageSiteResponse>> GetByVillageAsync(int villageId);
     Task<HeritageSiteResponse> GetByIdAsync(int villageId, int id);
-    Task<HeritageSiteResponse> CreateAsync(int villageId,CreateHeritageSiteRequest request);
-    Task<HeritageSiteResponse> UpdateAsync(int villageId,int id,UpdateHeritageSiteRequest request);
+    Task<HeritageSiteResponse> CreateAsync(int villageId, CreateHeritageSiteRequest request);
+    Task<HeritageSiteResponse> UpdateAsync(int villageId, int id, UpdateHeritageSiteRequest request);
     Task DeleteAsync(int villageId, int id);
 }

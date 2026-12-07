@@ -16,10 +16,10 @@ public class HistoricalEventService : IHistoricalEventService
     private readonly IVillageRepository _villageRepository;
     private readonly HistoricalEventMapper _mapper;
 
-    private readonly IValidator<CreateHistoricalEventRequest>_createValidator;
-    private readonly IValidator<UpdateHistoricalEventRequest>_updateValidator;
+    private readonly IValidator<CreateHistoricalEventRequest> _createValidator;
+    private readonly IValidator<UpdateHistoricalEventRequest> _updateValidator;
 
-    public HistoricalEventService(IHistoricalEventRepository repository,IVillageRepository villageRepository,HistoricalEventMapper mapper,IValidator<CreateHistoricalEventRequest> createValidator,IValidator<UpdateHistoricalEventRequest> updateValidator)
+    public HistoricalEventService(IHistoricalEventRepository repository, IVillageRepository villageRepository, HistoricalEventMapper mapper, IValidator<CreateHistoricalEventRequest> createValidator, IValidator<UpdateHistoricalEventRequest> updateValidator)
     {
         _repository = repository;
         _villageRepository = villageRepository;
@@ -35,15 +35,15 @@ public class HistoricalEventService : IHistoricalEventService
         return records.Select(_mapper.ToResponse).ToList();
     }
 
-    public async Task<HistoricalEventResponse?> GetByIdAsync(int villageId,int id)
+    public async Task<HistoricalEventResponse?> GetByIdAsync(int villageId, int id)
     {
         var record = await _repository.GetByIdAsync(id);
         if (record is null || record.VillageId != villageId)
-        throw new HistoricalEventNotFoundException(villageId, id);
+            throw new HistoricalEventNotFoundException(villageId, id);
         return _mapper.ToResponse(record);
     }
 
-    public async Task<HistoricalEventResponse?> CreateAsync(int villageId,CreateHistoricalEventRequest request)
+    public async Task<HistoricalEventResponse?> CreateAsync(int villageId, CreateHistoricalEventRequest request)
     {
         await _createValidator.ValidateAndThrowAsync(request);
         await EnsureVillageExistsAsync(villageId);
@@ -53,20 +53,20 @@ public class HistoricalEventService : IHistoricalEventService
         return await GetByIdAsync(villageId, record.Id);
     }
 
-    public async Task<HistoricalEventResponse?> UpdateAsync(int villageId,int id,UpdateHistoricalEventRequest request)
+    public async Task<HistoricalEventResponse?> UpdateAsync(int villageId, int id, UpdateHistoricalEventRequest request)
     {
         var record = await _repository.GetByIdAsync(id);
-        if (record is null || record.VillageId != villageId)throw new HistoricalEventNotFoundException(villageId, id);
+        if (record is null || record.VillageId != villageId) throw new HistoricalEventNotFoundException(villageId, id);
         await _updateValidator.ValidateAndThrowAsync(request);
         _mapper.UpdateEntity(record, request);
         await _repository.SaveChangesAsync();
         return await GetByIdAsync(villageId, id);
     }
 
-    public async Task<bool> DeleteAsync(int villageId,int id)
+    public async Task<bool> DeleteAsync(int villageId, int id)
     {
         var record = await _repository.GetByIdAsync(id);
-        if (record is null || record.VillageId != villageId)throw new HistoricalEventNotFoundException(villageId, id);
+        if (record is null || record.VillageId != villageId) throw new HistoricalEventNotFoundException(villageId, id);
         _repository.Remove(record);
         await _repository.SaveChangesAsync();
         return true;
@@ -75,6 +75,6 @@ public class HistoricalEventService : IHistoricalEventService
     private async Task EnsureVillageExistsAsync(int villageId)
     {
         var village = await _villageRepository.GetByIdAsync(villageId);
-        if (village is null)throw new VillageNotFoundException(villageId);
+        if (village is null) throw new VillageNotFoundException(villageId);
     }
 }

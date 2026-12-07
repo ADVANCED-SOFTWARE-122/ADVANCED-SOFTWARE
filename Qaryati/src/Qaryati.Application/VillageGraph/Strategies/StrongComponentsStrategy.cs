@@ -27,7 +27,7 @@ public sealed class StrongComponentsStrategy : IGraphComponentStrategy
 
                 stack.Push((id, index + 1));
                 if (visited.Add(neighbors[index]))
-                stack.Push((neighbors[index], 0));
+                    stack.Push((neighbors[index], 0));
             }
         }
 

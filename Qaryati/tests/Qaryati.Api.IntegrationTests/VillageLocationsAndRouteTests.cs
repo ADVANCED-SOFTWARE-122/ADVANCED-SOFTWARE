@@ -43,11 +43,18 @@ public class VillageLocationsAndRouteTests
     {
         var request = new CreateVillageLocationRequest
         {
-            Latitude = 31.5, Longitude = 35.5, Description = "spring", Elevation = -200, Area = 0.4
+            Latitude = 31.5,
+            Longitude = 35.5,
+            Description = "spring",
+            Elevation = -200,
+            Area = 0.4
         };
         var created = new VillageLocationResponse
         {
-            Id = 3, VillageId = VillageId, Latitude = request.Latitude, Longitude = request.Longitude,
+            Id = 3,
+            VillageId = VillageId,
+            Latitude = request.Latitude,
+            Longitude = request.Longitude,
             Elevation = request.Elevation
         };
         _service.Setup(s => s.CreateAsync(VillageId, request)).ReturnsAsync(created);
@@ -122,12 +129,19 @@ public class VillageLocationsAndRouteTests
     {
         var request = new UpdateVillageLocationRequest
         {
-            Latitude = 32.6, Longitude = 35.9, Description = "moved", Area = 3.0
+            Latitude = 32.6,
+            Longitude = 35.9,
+            Description = "moved",
+            Area = 3.0
         };
         var updated = new VillageLocationResponse
         {
-            Id = LocationId, VillageId = VillageId, Latitude = 32.6, Longitude = 35.9,
-            Description = "moved", Area = 3.0
+            Id = LocationId,
+            VillageId = VillageId,
+            Latitude = 32.6,
+            Longitude = 35.9,
+            Description = "moved",
+            Area = 3.0
         };
         _service.Setup(s => s.UpdateAsync(VillageId, LocationId, request)).ReturnsAsync(updated);
 

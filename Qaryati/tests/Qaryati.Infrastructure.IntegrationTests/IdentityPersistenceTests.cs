@@ -78,7 +78,9 @@ public class IdentityPersistenceTests
     {
         var user = new ApplicationUser
         {
-            Id = Guid.NewGuid(), UserName = "login@qaryati.test", Email = "login@qaryati.test"
+            Id = Guid.NewGuid(),
+            UserName = "login@qaryati.test",
+            Email = "login@qaryati.test"
         };
         var users = CreateUserManager();
         users.Setup(u => u.FindByEmailAsync(user.Email)).ReturnsAsync(user);

@@ -19,14 +19,14 @@ public static class GeoDistance
         var deltaLat = radiusKm / EarthRadiusKm * 180 / Math.PI;
         var minLat = Math.Max(-90, latitude - deltaLat);
         var maxLat = Math.Min(90, latitude + deltaLat);
-        if (minLat <= -90 || maxLat >= 90)return (minLat, maxLat, -180, 180, false, true);
+        if (minLat <= -90 || maxLat >= 90) return (minLat, maxLat, -180, 180, false, true);
 
         var cos = Math.Cos(Math.Max(Math.Abs(minLat), Math.Abs(maxLat)) * Math.PI / 180);
         if (cos <= 0)
             return (minLat, maxLat, -180, 180, false, true);
 
         var deltaLon = radiusKm / EarthRadiusKm / cos * 180 / Math.PI;
-        if (deltaLon >= 180)return (minLat, maxLat, -180, 180, false, true);
+        if (deltaLon >= 180) return (minLat, maxLat, -180, 180, false, true);
         var minLon = NormalizeLongitude(longitude - deltaLon);
         var maxLon = NormalizeLongitude(longitude + deltaLon);
         return (minLat, maxLat, minLon, maxLon, minLon > maxLon, false);

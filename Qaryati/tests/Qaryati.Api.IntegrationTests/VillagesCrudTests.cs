@@ -34,7 +34,9 @@ public class VillagesCrudTests
         var request = new VillageQueryRequest();
         _service.Setup(s => s.GetAllAsync(request)).ReturnsAsync(new PagedResponse<VillageResponse>
         {
-            Page = 1, PageSize = 10, TotalCount = 0
+            Page = 1,
+            PageSize = 10,
+            TotalCount = 0
         });
 
         var result = await CreateController().GetAll(request);
@@ -65,12 +67,20 @@ public class VillagesCrudTests
     {
         var request = new CreateVillageRequest
         {
-            Name = "Created Village", Slug = "crud-create", Governorate = "Ajloun", Description = "test"
+            Name = "Created Village",
+            Slug = "crud-create",
+            Governorate = "Ajloun",
+            Description = "test"
         };
         var created = new VillageResponse
         {
-            Id = 7, Name = request.Name, Slug = request.Slug, Governorate = request.Governorate,
-            Description = request.Description, CreatedAtUtc = DateTime.UtcNow, UpdatedAtUtc = DateTime.UtcNow
+            Id = 7,
+            Name = request.Name,
+            Slug = request.Slug,
+            Governorate = request.Governorate,
+            Description = request.Description,
+            CreatedAtUtc = DateTime.UtcNow,
+            UpdatedAtUtc = DateTime.UtcNow
         };
         _service.Setup(s => s.CreateAsync(request)).ReturnsAsync(created);
 
@@ -92,7 +102,9 @@ public class VillagesCrudTests
     {
         var request = new CreateVillageRequest
         {
-            Name = "Second One", Slug = "duplicate", Governorate = "Irbid"
+            Name = "Second One",
+            Slug = "duplicate",
+            Governorate = "Irbid"
         };
         _service.Setup(s => s.CreateAsync(request))
             .ThrowsAsync(new InvalidOperationException("A village with slug 'duplicate' already exists."));
@@ -170,7 +182,11 @@ public class VillagesCrudTests
         var request = new VillageQueryRequest { Page = 2, PageSize = 2 };
         var page = new PagedResponse<VillageResponse>
         {
-            Items = [Village(3)], Page = 2, PageSize = 2, TotalCount = 3, TotalPages = 2
+            Items = [Village(3)],
+            Page = 2,
+            PageSize = 2,
+            TotalCount = 3,
+            TotalPages = 2
         };
         _service.Setup(s => s.GetAllAsync(request)).ReturnsAsync(page);
 
@@ -188,7 +204,9 @@ public class VillagesCrudTests
     {
         var request = new VillageQueryRequest
         {
-            Search = "Yuba", SortBy = VillageSortBy.Name, SortDirection = SortDirection.Desc
+            Search = "Yuba",
+            SortBy = VillageSortBy.Name,
+            SortDirection = SortDirection.Desc
         };
         var page = new PagedResponse<VillageResponse>
         {

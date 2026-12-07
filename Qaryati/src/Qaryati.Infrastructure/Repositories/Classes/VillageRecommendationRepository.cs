@@ -8,14 +8,14 @@ namespace Qaryati.Infrastructure.Repositories.Classes;
 
 public sealed class VillageRecommendationRepository(QaryatiDbContext context) : IVillageRecommendationRepository
 {
-    public async Task<List<VillageRecommendationSnapshot>> GetSnapshotsAsync( CancellationToken cancellationToken = default)
+    public async Task<List<VillageRecommendationSnapshot>> GetSnapshotsAsync(CancellationToken cancellationToken = default)
     {
         var villages = await context.Villages.AsNoTracking().Select(x => new { x.Id, x.Name, x.Governorate }).ToListAsync(cancellationToken);
-        var locations = await context.VillageLocations.AsNoTracking().Where(x => x.Latitude.HasValue && x.Longitude.HasValue &&x.Latitude.Value >= -90 && x.Latitude.Value <= 90 &&x.Longitude.Value >= -180 && x.Longitude.Value <= 180)
-            .Select(x => new{x.VillageId,Latitude = x.Latitude!.Value,Longitude = x.Longitude!.Value}).ToListAsync(cancellationToken);
+        var locations = await context.VillageLocations.AsNoTracking().Where(x => x.Latitude.HasValue && x.Longitude.HasValue && x.Latitude.Value >= -90 && x.Latitude.Value <= 90 && x.Longitude.Value >= -180 && x.Longitude.Value <= 180)
+            .Select(x => new { x.VillageId, Latitude = x.Latitude!.Value, Longitude = x.Longitude!.Value }).ToListAsync(cancellationToken);
 
         var populations = await context.PopulationRecords.AsNoTracking()
-            .Select(x => new{x.VillageId,x.ReferenceYear,x.Id,x.Population}).ToListAsync(cancellationToken);
+            .Select(x => new { x.VillageId, x.ReferenceYear, x.Id, x.Population }).ToListAsync(cancellationToken);
 
         var agriculture = await context.EconomicActivities.AsNoTracking()
             .Where(x => x.Type == EconomicActivityType.Agriculture ||

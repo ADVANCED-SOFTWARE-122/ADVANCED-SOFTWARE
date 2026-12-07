@@ -31,7 +31,9 @@ public class VillageNamesTests
     {
         var request = new CreateVillageNameRequest
         {
-            Name = "البيرة", Language = "ar", Type = VillageNameType.Alternative
+            Name = "البيرة",
+            Language = "ar",
+            Type = VillageNameType.Alternative
         };
         var created = Name();
         _service.Setup(s => s.CreateAsync(VillageId, request)).ReturnsAsync(created);
@@ -56,12 +58,19 @@ public class VillageNamesTests
     {
         var request = new CreateVillageNameRequest
         {
-            Name = "Historical Name", Language = "en", Type = VillageNameType.Historical, SourceId = 9
+            Name = "Historical Name",
+            Language = "en",
+            Type = VillageNameType.Historical,
+            SourceId = 9
         };
         var created = new VillageNameResponse
         {
-            Id = 2, VillageId = VillageId, Name = request.Name, Language = "en",
-            Type = VillageNameType.Historical, SourceId = 9
+            Id = 2,
+            VillageId = VillageId,
+            Name = request.Name,
+            Language = "en",
+            Type = VillageNameType.Historical,
+            SourceId = 9
         };
         _service.Setup(s => s.CreateAsync(VillageId, request)).ReturnsAsync(created);
 
@@ -77,7 +86,9 @@ public class VillageNamesTests
     {
         var request = new CreateVillageNameRequest
         {
-            Name = "Orphan", Language = "en", Type = VillageNameType.Other
+            Name = "Orphan",
+            Language = "en",
+            Type = VillageNameType.Other
         };
         _service.Setup(s => s.CreateAsync(654321, request))
             .ThrowsAsync(new VillageNotFoundException(654321));
@@ -120,12 +131,18 @@ public class VillageNamesTests
     {
         var request = new UpdateVillageNameRequest
         {
-            Name = "After", Language = "ar", Type = VillageNameType.Former
+            Name = "After",
+            Language = "ar",
+            Type = VillageNameType.Former
         };
         var existing = Name(1, "Before");
         var updated = new VillageNameResponse
         {
-            Id = existing.Id, VillageId = VillageId, Name = "After", Language = "ar", Type = VillageNameType.Former
+            Id = existing.Id,
+            VillageId = VillageId,
+            Name = "After",
+            Language = "ar",
+            Type = VillageNameType.Former
         };
         _service.Setup(s => s.GetByIdAsync(existing.Id)).ReturnsAsync(existing);
         _service.Setup(s => s.UpdateAsync(existing.Id, request)).ReturnsAsync(updated);

@@ -8,6 +8,6 @@ namespace Qaryati.Application.GeoAnomalies;
 public interface IGeoAnomalyStrategy
 {
     string Key { get; }
-    IReadOnlyList<GeoAnomalyFinding> Detect(IReadOnlyList<GeoObservation> observations,DetectGeoAnomaliesRequest request, CancellationToken ct);
+    IReadOnlyList<GeoAnomalyFinding> Detect(IReadOnlyList<GeoObservation> observations, DetectGeoAnomaliesRequest request, CancellationToken ct);
 }
 

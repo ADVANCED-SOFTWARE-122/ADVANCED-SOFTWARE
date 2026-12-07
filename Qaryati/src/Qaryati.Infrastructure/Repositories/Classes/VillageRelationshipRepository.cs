@@ -28,7 +28,7 @@ public class VillageRelationshipRepository : IVillageRelationshipRepository
 
     public Task<bool> ExistsAsync(int villageId, int relatedVillageId, VillageRelationshipType type, int? excludeId = null)
     {
-        return _context.VillageRelationships.AnyAsync(r =>r.VillageId == villageId &&r.RelatedVillageId == relatedVillageId &&r.Type == type &&(!excludeId.HasValue || r.Id != excludeId.Value));
+        return _context.VillageRelationships.AnyAsync(r => r.VillageId == villageId && r.RelatedVillageId == relatedVillageId && r.Type == type && (!excludeId.HasValue || r.Id != excludeId.Value));
     }
 
     public async Task AddAsync(VillageRelationship relationship)

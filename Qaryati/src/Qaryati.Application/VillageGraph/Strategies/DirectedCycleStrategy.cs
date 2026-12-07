@@ -35,7 +35,7 @@ public sealed class DirectedCycleStrategy : IGraphCycleStrategy
                 var next = neighbors[index];
                 if (state.GetValueOrDefault(next) == 1)
                 {
-                    return new GraphCycleResponse(true,active.Skip(position[next]).Append(next).ToArray());
+                    return new GraphCycleResponse(true, active.Skip(position[next]).Append(next).ToArray());
                 }
 
                 if (state.ContainsKey(next)) continue;

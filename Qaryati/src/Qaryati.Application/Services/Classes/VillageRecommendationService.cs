@@ -15,7 +15,7 @@ public sealed class VillageRecommendationService(
     {
         await validator.ValidateAndThrowAsync(request, cancellationToken);
         var villages = await repository.GetSnapshotsAsync(cancellationToken);
-        var origin = villages.FirstOrDefault(x => x.Id == villageId)?? throw new RecommendationVillageNotFoundException(villageId);
+        var origin = villages.FirstOrDefault(x => x.Id == villageId) ?? throw new RecommendationVillageNotFoundException(villageId);
         var output = new List<VillageRecommendationResponse>();
         foreach (var candidate in villages)
         {
@@ -45,7 +45,7 @@ public sealed class VillageRecommendationService(
             {
                 var a = origin.LatestPopulation.Value;
                 var b = candidate.LatestPopulation.Value;
-                pop = a == 0 && b == 0? 1 : Math.Min(a, b) / (double)Math.Max(a, b);
+                pop = a == 0 && b == 0 ? 1 : Math.Min(a, b) / (double)Math.Max(a, b);
                 sum += request.PopulationWeight * pop.Value;
                 effectiveWeight += request.PopulationWeight;
                 evidence++;
@@ -58,20 +58,20 @@ public sealed class VillageRecommendationService(
                 origin.AgriculturalActivities.Count > 0 &&
                 candidate.AgriculturalActivities.Count > 0)
             {
-                agri = Jaccard(origin.AgriculturalActivities.Select(Normalize),candidate.AgriculturalActivities.Select(Normalize));
+                agri = Jaccard(origin.AgriculturalActivities.Select(Normalize), candidate.AgriculturalActivities.Select(Normalize));
                 sum += request.AgricultureWeight * agri.Value;
                 effectiveWeight += request.AgricultureWeight;
                 evidence++;
-                if (agri > 0)reasons.Add("Shared agricultural activities");
+                if (agri > 0) reasons.Add("Shared agricultural activities");
             }
 
-            if (request.HeritageWeight > 0 &&origin.HeritageTypes.Count > 0 &&candidate.HeritageTypes.Count > 0)
+            if (request.HeritageWeight > 0 && origin.HeritageTypes.Count > 0 && candidate.HeritageTypes.Count > 0)
             {
                 heritage = Jaccard(origin.HeritageTypes, candidate.HeritageTypes);
                 sum += request.HeritageWeight * heritage.Value;
                 effectiveWeight += request.HeritageWeight;
                 evidence++;
-                if (heritage > 0)reasons.Add("Similar heritage site types");
+                if (heritage > 0) reasons.Add("Similar heritage site types");
             }
 
             if (effectiveWeight == 0) continue;
@@ -104,29 +104,29 @@ public sealed class VillageRecommendationService(
     private static double? Round(double? value) =>
         value.HasValue ? Math.Round(value.Value, 4) : null;
 
-    private static string Normalize(string value) =>string.Join(" ", value.Trim().ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    private static string Normalize(string value) => string.Join(" ", value.Trim().ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     private static double Jaccard<T>(IEnumerable<T> a, IEnumerable<T> b)
     {
         var left = a.ToHashSet();
         var right = b.ToHashSet();
         var union = left.Union(right).Count();
-        return union == 0? 0: left.Intersect(right).Count() / (double)union;
+        return union == 0 ? 0 : left.Intersect(right).Count() / (double)union;
     }
 
     private static double? MinimumDistance(
         IReadOnlyList<VillageCoordinate> origin,
         IReadOnlyList<VillageCoordinate> other)
     {
-        if (origin.Count == 0 || other.Count == 0)return null;
+        if (origin.Count == 0 || other.Count == 0) return null;
 
         double min = double.PositiveInfinity;
         foreach (var a in origin)
         {
-        foreach (var b in other)
-        {
-        min = Math.Min(min, GeoDistance.HaversineKm(a.Latitude, a.Longitude,b.Latitude, b.Longitude));
-        }
+            foreach (var b in other)
+            {
+                min = Math.Min(min, GeoDistance.HaversineKm(a.Latitude, a.Longitude, b.Latitude, b.Longitude));
+            }
         }
         return min;
     }

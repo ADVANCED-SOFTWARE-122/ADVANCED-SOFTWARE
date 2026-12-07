@@ -30,7 +30,10 @@ public class PopulationRecordsTests
     {
         var request = new CreatePopulationRecordRequest
         {
-            Population = 2345, ReferenceYear = 2019, SourceId = 5, Notes = "census"
+            Population = 2345,
+            ReferenceYear = 2019,
+            SourceId = 5,
+            Notes = "census"
         };
         var created = Record();
         _service.Setup(s => s.CreateAsync(VillageId, request)).ReturnsAsync(created);
@@ -81,7 +84,9 @@ public class PopulationRecordsTests
     {
         var request = new CreatePopulationRecordRequest
         {
-            Population = 100, ReferenceYear = sourceId == 3000 ? 3000 : 2019, SourceId = sourceId
+            Population = 100,
+            ReferenceYear = sourceId == 3000 ? 3000 : 2019,
+            SourceId = sourceId
         };
         _service.Setup(s => s.CreateAsync(VillageId, request)).ThrowsAsync(new ArgumentException(error));
 

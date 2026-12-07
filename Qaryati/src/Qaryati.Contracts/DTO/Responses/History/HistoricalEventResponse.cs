@@ -1,7 +1,8 @@
 
 namespace Qaryati.Contracts.DTO.Responses.History;
 
-public class HistoricalEventResponse{  
+public class HistoricalEventResponse
+{
     public int Id { get; set; }
     public int VillageId { get; set; }
     public string Title { get; set; } = string.Empty;

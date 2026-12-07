@@ -7,7 +7,7 @@ namespace Qaryati.Infrastructure.Repositories.Classes;
 
 public sealed class GeoSearchRepository(QaryatiDbContext context) : IGeoSearchRepository
 {
-    public Task<List<GeoSearchCandidate>> FindCandidatesAsync(double minLat,double maxLat,double minLon,double maxLon,bool crossesDateline,bool allLongitudes,double? minElevation,double? maxElevation,string? governorate,CancellationToken cancellationToken)
+    public Task<List<GeoSearchCandidate>> FindCandidatesAsync(double minLat, double maxLat, double minLon, double maxLon, bool crossesDateline, bool allLongitudes, double? minElevation, double? maxElevation, string? governorate, CancellationToken cancellationToken)
     {
         var query = context.VillageLocations.AsNoTracking()
             .Where(x => x.Latitude.HasValue &&

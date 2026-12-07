@@ -5,7 +5,7 @@ using Qaryati.Contracts.DTO.Requests.History;
 
 namespace Qaryati.Application.Validation.History;
 
-public class CreateHistoricalEventValidator: AbstractValidator<CreateHistoricalEventRequest>
+public class CreateHistoricalEventValidator : AbstractValidator<CreateHistoricalEventRequest>
 {
     public CreateHistoricalEventValidator(IInformationSourceRepository sourceRepository)
     {
