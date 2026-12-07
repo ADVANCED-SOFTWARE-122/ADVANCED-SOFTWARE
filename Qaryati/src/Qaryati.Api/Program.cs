@@ -148,7 +148,7 @@ builder.Services.AddScoped<IBackgroundJobHandler, GovernorateAnalyticsJobHandler
 var app = builder.Build();
 app.UseExceptionHandler();
 await IdentitySeeder.SeedAsync(app.Services);
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
     app.UseSwagger();
     app.UseSwaggerUI();
